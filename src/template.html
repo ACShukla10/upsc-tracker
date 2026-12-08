@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UPSC Progress Tracker</title>
+<meta name="claude:search" content="A personal UPSC preparation tracker with Prelims, Mains (progress and PYQs) and Time tabs (a study timer with daily pie chart and heatmap), including GS 1 to GS 4 and PSIR past questions, GS 4 case studies, and optional answer diagrams. Log daily mains answer writing per paper, record test scores, and see GitHub-style contribution heatmaps and score bar charts. Write structured answers (introduction, body, conclusion) to past mains questions and export them to Word or PDF. Minimal white study-dashboard look.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: calm, professional workspace; a tool you open daily, nothing decorative.
+   IDEA: a well-kept ledger of study: neutral paper, ink, and colour only where it carries meaning.
+   PICTURE: the timer, heatmaps and question list are the content; no illustrations.
+   COLOUR and TYPE: near-white ground, graphite ink, one dark primary; green only for progress; Inter throughout.
+   LAYOUT: sticky header with underline tabs; one column of cards up to 1100px; stacks on phones. */
+:root{color-scheme:light;--bg:#fafafa;--card:#ffffff;--ink:#111827;--mute:#6b7280;--line:#e6e7eb;--line2:#cfd3da;--soft:#f4f4f6;--pri:#111827;--priInk:#ffffff;--acc:#1f8a4c;--accInk:#ffffff;--red:#fdf4f4;--redL:#f4dada;--grn:#f2faf5;--grnL:#cde9d7;--h0:#ebedf0;--h1:#9be9a8;--h2:#40c463;--h3:#30a14e;--h4:#216e39;--danger:#b42318;--shadow:0 1px 2px rgb(16 24 40/.04),0 8px 24px -12px rgb(16 24 40/.14)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0c0d0f;--card:#141518;--ink:#e6e7ea;--mute:#9a9ea7;--line:#25272c;--line2:#3a3d44;--soft:#1b1c20;--pri:#eceef1;--priInk:#111827;--acc:#4cc283;--accInk:#0c1a12;--red:#221617;--redL:#45282a;--grn:#122219;--grnL:#21432f;--h0:#1f2227;--h1:#0e4429;--h2:#006d32;--h3:#26a641;--h4:#39d353;--danger:#f87171}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0c0d0f;--card:#141518;--ink:#e6e7ea;--mute:#9a9ea7;--line:#25272c;--line2:#3a3d44;--soft:#1b1c20;--pri:#eceef1;--priInk:#111827;--acc:#4cc283;--accInk:#0c1a12;--red:#221617;--redL:#45282a;--grn:#122219;--grnL:#21432f;--h0:#1f2227;--h1:#0e4429;--h2:#006d32;--h3:#26a641;--h4:#39d353;--danger:#f87171}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased;font-feature-settings:"cv11","ss01"}
+h1,h2,h3{font-family:inherit;margin:0;line-height:1.2;text-wrap:balance;font-weight:600;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:20;background:var(--bg);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.top .in{max-width:1100px;margin:auto;padding:10px max(4vw,14px);display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;margin-right:auto}
+.brand i{width:22px;height:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:2px}
+.brand i b{border-radius:2px;background:var(--h2)}.brand i b:nth-child(3n){background:var(--h4)}.brand i b:nth-child(2),.brand i b:nth-child(7){background:var(--h1)}
+.tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:12px}
+.tabs button{border:0;background:none;padding:8px 16px;border-radius:9px;font-weight:600;cursor:pointer;color:var(--mute);min-height:38px}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.saved{font-size:13px;color:var(--mute);white-space:nowrap}
+main{max-width:1100px;margin:auto;padding:22px max(4vw,14px) 80px}
+.view{display:none}
+@media(max-width:600px){.top .in{gap:8px;padding-block:8px}.tabs{order:3;width:100%}.tabs button{flex:1}.saved{display:none}}.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
+.card h3{font-size:17px}.sub{color:var(--mute);font-size:13.5px}
+.bar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.bar h2{font-size:clamp(26px,4vw,34px);font-weight:800;letter-spacing:-.02em}
+.hd{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 15px;min-height:42px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--mute)}.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accInk)}
+.btn.sm{min-height:34px;padding:5px 12px;font-size:13.5px}.btn.ghost{border-color:transparent;background:none}
+.btn:disabled{opacity:.4;cursor:default}.btn.dan{color:var(--danger)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.qt:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+select,input[type=text],input[type=number],input[type=date],input[type=time],textarea{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:42px;font-size:16px}
+textarea{width:100%;resize:vertical;line-height:1.55}
+.sel{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);font-weight:500}
+.sel select{color:var(--ink);font-weight:600}
+.seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:8px;font-size:13.5px;font-weight:600;color:var(--mute);cursor:pointer;min-height:34px}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/.1)}
+.empty{padding:28px 10px;text-align:center;color:var(--mute)}
+.scroll{overflow-x:auto}
+.demo{background:var(--grn);border:1px solid var(--grnL);border-radius:12px;padding:10px 14px;margin-bottom:16px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px}
+</style>
+<header class="top"><div class="in">
+  <div class="brand"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i>UPSC Tracker</div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="time">Timer</button>
+    <button role="tab" data-tab="mains">Mains</button>
+    <button role="tab" data-tab="prelims">Prelims</button>
+  </nav>
+  <span class="saved" id="saved">Saved in this browser</span>
+  <button class="btn sm" id="dataBtn" aria-haspopup="dialog">Data</button>
+</div></header>
+
+<style>
+.g2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;margin-bottom:16px}.g2>.card{margin:0}
+@media(max-width:820px){.g2{grid-template-columns:minmax(0,1fr)}}
+.drow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:12px 0 14px}.drow input{flex:1 1 150px}
+.ins{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:10px}
+.ins label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:var(--mute)}
+.ins label.hi span{color:var(--acc)}.ins .pqn{font-size:12px;font-weight:600;color:var(--acc)}
+.ins input{width:100%;text-align:right;font-variant-numeric:tabular-nums}
+.lf{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:10px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.st{background:var(--soft);border-radius:12px;padding:12px 14px}
+.st b{display:block;font:800 clamp(24px,3.4vw,30px)/1.1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.st span{font-size:13px;color:var(--mute)}
+.hm{display:flex;gap:6px;padding-top:18px;width:max-content}
+.hm .dl{display:grid;grid-template-rows:repeat(7,13px);gap:3px;font-size:11px;color:var(--mute);line-height:13px}
+.hm .cols{display:flex;gap:3px}
+.hm .col{display:grid;grid-template-rows:repeat(7,13px);gap:3px;position:relative}
+.hm .col b{position:absolute;top:-18px;left:0;font-size:11px;font-weight:500;color:var(--mute);white-space:nowrap}
+.c{display:block;width:13px;height:13px;border-radius:3px;background:var(--h0);cursor:pointer}
+.c.x{visibility:hidden}.l1{background:var(--h1)}.l2{background:var(--h2)}.l3{background:var(--h3)}.l4{background:var(--h4)}
+.c.sel,.mc.sel{outline:2px solid var(--ink);outline-offset:1px}
+.leg{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--mute);justify-content:flex-end;margin-top:12px}
+.leg .c{cursor:default}
+.mg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;max-width:560px}
+.mg .wd{font-size:12px;color:var(--mute);text-align:center}
+.mc{aspect-ratio:1;border-radius:10px;background:var(--h0);padding:6px 8px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;border:0;text-align:left;min-height:44px}
+.mc small{font-size:12px;opacity:.75}.mc b{font:800 18px Inter,sans-serif;align-self:flex-end}
+.mc.out{opacity:.25}.mc.l3,.mc.l4{color:#fff}
+.wk{display:grid;gap:8px}
+.wr{display:grid;grid-template-columns:86px minmax(0,1fr) 44px;align-items:center;gap:10px;font-size:14px;cursor:pointer;border:0;background:none;text-align:left;padding:2px 0}
+.wr .tr{height:22px;background:var(--soft);border-radius:6px;display:flex;overflow:hidden}
+.wr .tr i{display:block;height:100%}.wr .n{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.keys{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--mute);margin-top:12px}
+.keys span{display:inline-flex;align-items:center;gap:6px}.keys i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.hdc{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.psel{min-height:38px;padding:6px 10px;font-size:15px;font-weight:600}
+.nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.nav strong{font-size:14px;min-width:0;padding:0 4px}
+.pr{display:grid;gap:9px}
+.prw{display:grid;grid-template-columns:110px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:14px}
+.prw .tr{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}.prw .tr i{display:block;height:100%;border-radius:5px}
+.prw .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}.prw .n b{color:var(--ink)}
+.fig{position:relative;height:270px;min-width:100%}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.chip{background:var(--soft);border-radius:999px;padding:5px 12px;font-size:13px;white-space:nowrap}
+.chip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{font-size:12.5px;color:var(--mute);font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.nw{white-space:nowrap}td.act{white-space:nowrap;text-align:right}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6em;margin-inline-start:-6.5em;color:var(--mute);font-size:13px}.stack td:empty{display:none}.stack td.act{text-align:start}
+.prw{grid-template-columns:84px minmax(0,1fr) 56px}}
+</style>
+<main>
+  <div id="demoBar"></div>
+  <div class="subnav" id="subnav" hidden><div class="seg" role="tablist" aria-label="Mains sections"><button role="tab" data-sub="progress">Progress</button><button role="tab" data-sub="pyqs">PYQs</button></div></div>
+  <section class="view" id="v-prelims"><div class="bar"><h2>Prelims</h2></div><section class="card empty"><h3 style="color:var(--ink);margin-bottom:6px">Coming soon</h3>This section will track your Prelims practice and mock tests. We'll build it next.</section></section>
+  <section class="view" id="v-mains"></section>
+  <section class="view" id="v-pyqs"></section>
+  <section class="view" id="v-time"></section>
+</main>
+
+<style>
+.sum{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center}
+.big{height:12px;background:var(--soft);border-radius:6px;overflow:hidden}.big i{display:block;height:100%;background:var(--acc);border-radius:6px;transition:width .4s}
+.yrs{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.yr{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:5px 9px 6px;cursor:pointer;min-width:58px;text-align:left;min-height:44px}
+.yr b{display:block;font-size:13px}.yr small{font-size:11.5px;color:var(--mute)}
+.yr .mini{height:4px;background:var(--soft);border-radius:2px;margin-top:3px;overflow:hidden}.yr .mini i{display:block;height:100%;background:var(--acc)}
+.yr[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.flt{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
+.flt input[type=text]{flex:1 1 200px}
+.yh{display:flex;align-items:baseline;gap:10px;margin:26px 0 10px;font-weight:800;font-size:22px}
+.yh small{font:500 13px Inter;color:var(--mute)}
+.q{background:var(--red);border:1px solid var(--redL);border-radius:14px;padding:14px 16px;margin-bottom:10px;transition:background .3s,border-color .3s}
+.q.done{background:var(--grn);border-color:var(--grnL)}
+.qm{font-size:12.5px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 10px;margin-bottom:4px}
+.q.case .qt{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.dg{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;margin:0 0 14px}
+.dgh{display:flex;justify-content:space-between;align-items:baseline;gap:4px 10px;flex-wrap:wrap;font-size:13.5px;margin-bottom:8px}.dgh small{color:var(--mute)}
+.dgimg{display:block;max-width:100%;max-height:260px;border-radius:8px;border:1px solid var(--line);background:#fff}
+.dgact{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.qm .dgt{font-weight:600;color:var(--ink);opacity:.75}
+.qm .cs{font-weight:700;color:var(--acc)}.qm .t{font-weight:600;color:var(--ink);opacity:.8}
+.qt{display:block;width:100%;text-align:left;background:none;border:0;padding:2px 0;font-size:15.5px;line-height:1.5;cursor:pointer;border-radius:6px}
+.qt:hover{text-decoration:underline;text-decoration-color:var(--mute);text-underline-offset:3px}
+.qf{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}
+.pb{flex:1 1 140px;display:flex;gap:4px;max-width:320px}.pb i{flex:1;height:6px;border-radius:3px;background:var(--line);background:color-mix(in srgb,var(--ink) 12%,transparent)}.pb i.f{background:var(--acc)}
+.pl{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums;min-width:62px}
+.foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:26px;padding-top:20px;border-top:1px solid var(--line)}
+.tmr .clock{font:800 clamp(44px,9vw,64px)/1 Inter,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin-top:6px}
+.tmr .big-start{min-height:50px;font-size:16px}
+.chip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.pie{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:28px;align-items:center}.pie svg{width:100%;max-width:240px;height:auto;display:block;margin:auto}
+@media(max-width:640px){.pie{grid-template-columns:minmax(0,1fr)}.pie svg{max-width:220px}}
+.lg{display:grid;gap:8px}.lgr{display:grid;grid-template-columns:12px minmax(0,1fr) auto 40px;gap:10px;align-items:center;font-size:14.5px}
+.lgr i{width:12px;height:12px;border-radius:3px}.lgr b{font-variant-numeric:tabular-nums}.lgr small{color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.ents{display:grid;gap:6px}.ent{display:grid;grid-template-columns:10px 92px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;cursor:pointer;min-height:44px}
+.ent:hover{border-color:var(--mute)}.ent i{width:10px;height:10px;border-radius:50%}.ent .et{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13.5px}.ent .en small{display:block;color:var(--mute);font-size:12.5px}.ent b{font-variant-numeric:tabular-nums}
+@media(max-width:520px){.ent{grid-template-columns:10px minmax(0,1fr) auto}.ent .et{display:none}}
+.prw.tb{grid-template-columns:150px minmax(0,1fr) 112px}.prw.tb .n{white-space:nowrap}
+@media(max-width:600px){.prw.tb{grid-template-columns:96px minmax(0,1fr) 92px}}
+.subnav{margin:-4px 0 18px}.subnav .seg{padding:4px}.subnav .seg button{min-height:40px;padding:8px 18px;font-size:14.5px}
+.ystep{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+.count{font-size:13.5px;color:var(--mute)}
+</style>
+
+<style>
+.ov{position:fixed;inset:0;background:rgb(10 14 12/.45);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:max(4vh,12px) 12px;overflow-y:auto}
+.md{background:var(--card);border-radius:18px;width:min(520px,100%);padding:22px;box-shadow:0 20px 60px rgb(0 0 0/.25);margin:auto 0}
+.md.wide{width:min(820px,100%)}
+.mh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.mh h3{font-size:19px}.x{border:0;background:var(--soft);width:36px;height:36px;border-radius:10px;cursor:pointer;font-size:20px;line-height:1;flex:none}
+.fm{display:grid;gap:12px}.fm label{display:grid;gap:5px;font-size:13.5px;font-weight:600;color:var(--mute)}
+.fm .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fm input,.fm select{width:100%}
+.mf{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px;align-items:center}.mf .sp{margin-right:auto}
+.err{color:var(--danger);font-size:13.5px;min-height:1em}
+.eq{font-weight:700;font-size:16.5px;line-height:1.5;margin:0 0 12px}
+.ep{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:13px;color:var(--mute)}.ep .pb{max-width:none}
+.part{display:grid;gap:5px;margin-bottom:12px}.part>div{display:flex;justify-content:space-between;font-size:13.5px;font-weight:600}
+.part small{color:var(--mute);font-weight:500}
+.ck{display:flex;flex-wrap:wrap;gap:8px}
+.ck label{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:14px;font-weight:500;color:var(--ink);cursor:pointer;min-height:40px}
+.ck input{accent-color:var(--acc);width:17px;height:17px}.ck label.off{opacity:.45}
+.ck small{color:var(--mute)}
+.lnk{border:0;background:none;color:var(--acc);font-weight:600;cursor:pointer;font-size:13px;padding:4px}
+.menu{position:fixed;z-index:40;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgb(0 0 0/.18);padding:6px;width:260px}
+.menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:9px;cursor:pointer;font-size:14.5px}
+.menu button:hover{background:var(--soft)}.menu p{margin:6px 12px 8px;font-size:12.5px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+@media(max-width:600px){.fm .two{grid-template-columns:1fr}.md{padding:18px}}
+</style>
+<div id="modal"></div>
+<div class="toast" id="toast" role="status"></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<style>
+/* ---- professional theme layer ---- */
+.top{background:var(--card);background:color-mix(in srgb,var(--card) 92%,transparent);border-bottom:1px solid var(--line)}
+.top .in{padding:0 max(4vw,14px);min-height:56px;gap:18px}
+.brand{font:600 15px/1 Inter,sans-serif;gap:9px;letter-spacing:-.01em}
+.brand i{width:18px;height:18px;gap:2px}.brand i b{background:var(--line2);border-radius:1.5px}.brand i b:nth-child(3n),.brand i b:nth-child(5){background:var(--pri)}.brand i b:nth-child(2),.brand i b:nth-child(7){background:var(--mute)}
+.tabs{background:none;padding:0;gap:2px;border-radius:0;align-self:stretch}
+.tabs button{border-radius:0;padding:0 14px;min-height:56px;font-weight:500;color:var(--mute);box-shadow:inset 0 -2px 0 transparent;transition:color .15s,box-shadow .15s}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{background:none;color:var(--ink);box-shadow:inset 0 -2px 0 var(--pri)}
+@media(max-width:600px){.top .in{padding-top:6px;gap:0 8px}.tabs{order:3;width:100%;justify-content:space-around}.tabs button{min-height:44px;flex:1}}
+main{padding-top:28px}
+.bar{margin-bottom:18px}.bar h2{font-size:clamp(22px,3vw,26px);font-weight:600;letter-spacing:-.02em}
+.card{border-radius:12px;padding:20px 22px;transition:border-color .18s,box-shadow .18s}
+.card:hover{border-color:var(--line2);box-shadow:var(--shadow)}
+.card h3{font-size:15px;font-weight:600}.sub{font-size:13px}
+.btn{border-radius:8px;min-height:38px;padding:7px 14px;font-weight:500;font-size:14px;transition:background .15s,border-color .15s,opacity .15s}
+.btn:hover{border-color:var(--line2);background:var(--soft)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--priInk)}.btn.pri:hover{background:var(--pri);opacity:.88}
+.btn.sm{min-height:32px;padding:4px 11px;font-size:13px}
+.btn.ghost{background:none}.btn.ghost:hover{background:var(--soft)}
+.btn.dan{color:var(--danger)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.qt:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+select,input[type=text],input[type=number],input[type=date],input[type=time],textarea{border-radius:8px;min-height:40px;padding:8px 11px;transition:border-color .15s}
+select:hover,input:hover,textarea:hover{border-color:var(--line2)}
+.sel select,.psel{font-weight:500}.psel{min-height:36px;font-size:16px;padding:5px 10px}
+.seg{border-radius:8px;padding:3px;background:var(--soft)}
+.seg button{border-radius:6px;font-weight:500;font-size:13px;min-height:30px;padding:5px 12px;transition:color .15s,background .15s}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{box-shadow:0 1px 2px rgb(16 24 40/.08),0 0 0 1px var(--line)}
+.subnav{margin:-8px 0 22px;border-bottom:1px solid var(--line)}
+.subnav .seg{background:none;padding:0;border-radius:0;gap:4px}
+.subnav .seg button{border-radius:0;min-height:40px;padding:0 4px;margin-right:18px;font-size:14px;background:none;box-shadow:inset 0 -2px 0 transparent}
+.subnav .seg button[aria-pressed=true]{background:none;color:var(--ink);box-shadow:inset 0 -2px 0 var(--pri)}
+.st{background:none;border:1px solid var(--line);border-radius:10px;padding:12px 14px;transition:border-color .15s}
+.st:hover{border-color:var(--line2)}
+.st b{font:600 clamp(20px,2.6vw,24px)/1.15 Inter,sans-serif;letter-spacing:-.02em}
+.st span{font-size:12.5px}
+.ins label{font-weight:500}.ins .pqn{color:var(--acc);font-weight:500}
+.mc{border-radius:8px;transition:transform .12s}.mc:hover{transform:translateY(-1px)}.mc b{font:600 15px Inter,sans-serif}
+.c{border-radius:2px;transition:outline-color .1s}.c:hover{outline:1px solid var(--line2);outline-offset:1px}
+.wr:hover .tr{box-shadow:0 0 0 1px var(--line2)}
+.wr .n{font-weight:600}
+.chip{background:none;border:1px solid var(--line);font-size:12.5px;padding:4px 10px}
+th{font-weight:500}
+tbody tr{transition:background .12s}tbody tr:hover{background:var(--soft)}
+.yr{border-radius:8px;transition:border-color .15s,background .15s}.yr:hover{border-color:var(--line2)}
+.yr[aria-pressed=true]{border-color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri)}
+.yh{font:600 17px/1.3 Inter,sans-serif;letter-spacing:-.01em;margin:28px 0 10px}.yh small{font:400 13px Inter,sans-serif}
+.q{border-radius:10px;padding:14px 16px;transition:border-color .18s,box-shadow .18s,background .3s}
+.q:hover{border-color:var(--redL);border-color:color-mix(in srgb,var(--redL) 55%,var(--line2));box-shadow:var(--shadow)}
+.q.done:hover{border-color:var(--grnL);border-color:color-mix(in srgb,var(--grnL) 55%,var(--line2))}
+.qt{font-size:15px}.qt:hover{text-decoration:none}
+.qm .t{font-weight:500}.qm .cs{font-weight:600}.qm .dgt{font-weight:500}
+.big{height:8px}.yr .mini{height:3px}
+.foot{margin-top:28px}
+.tmr .clock{font:600 clamp(40px,8vw,56px)/1 Inter,sans-serif;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tmr .big-start{min-height:46px;font-size:15px}
+.lgr{font-size:14px}.lgr b{font-weight:600}
+.ent{border-radius:8px;transition:border-color .15s,background .15s}.ent:hover{border-color:var(--line2);background:var(--soft)}
+.ent b{font-weight:600}
+.md{border-radius:14px;box-shadow:0 24px 64px -16px rgb(0 0 0/.35)}
+.mh h3{font-size:17px}.x{border-radius:8px;width:34px;height:34px;font-size:18px}.x:hover{background:var(--line)}
+.fm label{font-weight:500}.part>div{font-weight:500}
+.eq{font-weight:600;font-size:16px}
+.ck label{border-radius:8px;transition:border-color .15s}.ck label:hover{border-color:var(--line2)}
+.ck input{accent-color:var(--pri)}
+.lnk{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
+.lnk:hover{text-decoration-color:var(--ink)}
+.menu{border-radius:10px;box-shadow:0 16px 40px -12px rgb(0 0 0/.25)}.menu button{border-radius:6px;font-size:14px}
+.toast{border-radius:8px;font-size:13.5px}
+.demo{background:var(--soft);border-color:var(--line);border-radius:10px}
+.dg{border-radius:10px}
+.yr .mini{display:block}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+select,input[type=text],input[type=number],input[type=date],input[type=time],textarea,.psel{font-size:14.5px}
+@media (pointer:coarse){select,input[type=text],input[type=number],input[type=date],input[type=time],textarea,.psel{font-size:16px}}
+</style>
+<script type="application/json" id="bank">__BANK__</script>
+
+<script>
+{
+/* ---------- constants ---------- */
+const MODES={
+  mains:{title:'Mains',unit:'answers',logTitle:'Log answer writing',logSub:'Non-PYQ answers only. PYQs you complete are added to the day automatically.',outOf:250,
+    papers:[['essay','Essay','#6d64a8'],['gs1','GS 1','#b8703f'],['gs2','GS 2','#3f6da5'],['gs3','GS 3','#3e8a62'],['gs4','GS 4','#9a5a85'],['psir1','PSIR Paper 1','#2f8585'],['psir2','PSIR Paper 2','#8a7a3d']]}
+};
+const PYQ_PAPERS=MODES.mains.papers;
+const pname=(m,id)=>(MODES[m].papers.find(p=>p[0]===id)||[id,id])[1];
+const pcol=(m,id)=>(MODES[m].papers.find(p=>p[0]===id)||[0,0,'#888'])[2];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const WD=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const PARTS=[['i','Introduction'],['b','Body'],['c','Conclusion']];
+const CASE_PARTS=[['i','Introduction'],['sh','Stakeholders'],['ed','Ethical dilemmas'],['ei','Ethical issues'],['so','Solutions'],['wf','Way forward']];
+const partsOf=q=>q&&q.case?CASE_PARTS:PARTS;
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const pd=s=>{const[a,b,c]=String(s).split('-').map(Number);return new Date(a,(b||1)-1,c||1)};
+const addD=(d,n)=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()+n);return x};
+const today=()=>ymd(new Date());
+const monStart=d=>addD(d,-((d.getDay()+6)%7));
+const fmt=d=>`${d.getDate()} ${MON[d.getMonth()]}`;
+const fmtY=d=>`${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const r1=n=>Math.round(n*10)/10;
+const words=s=>(String(s||'').trim().match(/\S+/g)||[]).length;
+
+/* ---------- GS1 question bank (from the attached PDF) ---------- */
+const BANK=JSON.parse(document.getElementById('bank').textContent);
+const slug=t=>String(t).toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,24);
+const BUILTIN=Object.entries(BANK).flatMap(([paper,b])=>b.q.map(([s,no,year,marks,q,topic,sub,cs],ord)=>({case:!!cs,id:paper==='gs1'?`gs1-${s}-${no}`:`${paper}-${s}-${sub?slug(sub)+'-':''}${no}`,paper,sec:s,sub:sub||'',no,ord,year,marks,q,topic,builtin:true})));
+const BMAP=new Map(BUILTIN.map(q=>[q.id,q]));
+const SECS=Object.fromEntries(Object.entries(BANK).map(([p,b])=>[p,b.s]));
+
+/* ---------- state ---------- */
+const KEY='upsc-tracker-v1',UKEY='upsc-tracker-ui-v1';
+let canStore=true;
+const blank=()=>({v:1,log:{prelims:{},mains:{}},tests:{prelims:[],mains:[]},ans:{},custom:[],time:{entries:[],timer:null},demo:false});
+const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+const DAYRE=/^\d{4}-\d{2}-\d{2}$/;
+function normLog(l){const out={};if(!isObj(l))return out;for(const[k,d]of Object.entries(l)){if(!DAYRE.test(k)||!isObj(d))continue;const r={};for(const[p,v]of Object.entries(d)){const n=Math.round(num(v));if(n>0)r[String(p)]=n}if(Object.keys(r).length)out[k]=r}return out}
+function normAns(a){const out={};if(!isObj(a))return out;const keys=['i','b','c','sh','ed','ei','so','wf'];
+  for(const[id,x]of Object.entries(a)){if(!isObj(x))continue;const r={};for(const k of keys)if(typeof x[k]==='string')r[k]=x[k];
+    if(typeof x.at==='string')r.at=x.at;if(typeof x.doneOn==='string'&&DAYRE.test(x.doneOn))r.doneOn=x.doneOn;
+    if(isObj(x.img)&&num(x.img.w)>0&&num(x.img.h)>0)r.img={w:num(x.img.w),h:num(x.img.h),kb:Math.max(1,Math.round(num(x.img.kb)))};
+    if(Object.keys(r).length)out[String(id)]=r}return out}
+function norm(o){const b=blank();if(!isObj(o))return b;
+  const tests=a=>Array.isArray(a)?a.filter(isObj).map(t=>({id:String(t.id||uid()),name:String(t.name||'Test'),paper:String(t.paper||''),date:DAYRE.test(t.date)?t.date:today(),marks:num(t.marks),outOf:num(t.outOf)>0?num(t.outOf):250})):[];
+  const custom=Array.isArray(o.custom)?o.custom.filter(c=>isObj(c)&&c.q).map(c=>({id:String(c.id||'c-'+uid()),paper:String(c.paper||'gs1'),year:Math.round(num(c.year))||new Date().getFullYear(),marks:num(c.marks),q:String(c.q),topic:String(c.topic||''),case:!!c.case})):[];
+  const entries=Array.isArray(o.time?.entries)?o.time.entries.filter(e=>isObj(e)&&num(e.end)>num(e.start)&&num(e.start)>0).map(e=>({id:String(e.id||uid()),subj:String(e.subj||'others'),start:num(e.start),end:num(e.end),note:String(e.note||'')})):[];
+  const tm=o.time?.timer,timer=isObj(tm)&&num(tm.start)>0?{subj:String(tm.subj||'others'),start:num(tm.start),note:String(tm.note||'')}:null;
+  return{v:1,log:{prelims:normLog(o.log?.prelims),mains:normLog(o.log?.mains)},tests:{prelims:tests(o.tests?.prelims),mains:tests(o.tests?.mains)},
+    ans:normAns(o.ans),custom,time:{entries,timer},demo:!!o.demo}}
+function load(){try{const r=localStorage.getItem(KEY);return r?norm(JSON.parse(r)):blank()}catch(e){canStore=false;return blank()}}
+let S=load();
+let U={tab:'progress',lastMain:'progress',time:{view:'year',anchor:today(),date:today(),gf:'all',hf:'all',pie:'subj',per:'7',last:'polity'},mains:{gp:'all',hp:'all',tp:'all',view:'year',anchor:today(),date:today()},pyq:{paper:'gs1',year:'all',status:'all',sec:'all',search:''}};
+try{const u=JSON.parse(localStorage.getItem(UKEY)||'null');if(u){if(u.lastMain==='pyqs')U.lastMain='pyqs';for(const k of ['mains','pyq','time'])Object.assign(U[k],u[k]||{});U.time.anchor=today();U.time.date=today();U.mains.anchor=today();U.mains.date=today();}}catch(e){}
+function saveUI(){try{localStorage.setItem(UKEY,JSON.stringify({lastMain:U.lastMain,mains:{gp:U.mains.gp,hp:U.mains.hp,tp:U.mains.tp,view:U.mains.view},pyq:U.pyq,time:{view:U.time.view,gf:U.time.gf,hf:U.time.hf,pie:U.time.pie,per:U.time.per,last:U.time.last}}))}catch(e){}}
+function save(){
+  LC=null;TCc=null;
+  try{localStorage.setItem(KEY,JSON.stringify(S));canStore=true;const t=new Date();$('#saved').textContent=`Saved ${pad(t.getHours())}:${pad(t.getMinutes())}`}
+  catch(e){canStore=false;$('#saved').textContent='Not saved: browser storage is off';}
+}
+if(!canStore)$('#saved').textContent='Browser storage is off: export a backup before leaving';
+
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)}
+
+/* ---------- downloads (works on Vercel and inside Claude) ---------- */
+let DL=null;
+try{if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
+async function saveFile(name,blob){
+  if(DL){try{await DL.save({filename:name,data:blob});toast('Download ready');return true}
+    catch(e){if(e&&e.code==='declined'){toast('Download cancelled');return false}toast('Could not save the file here');return false}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);toast('Downloaded '+name);return true;
+}
+const libs={};
+function loadScript(src){return libs[src]||(libs[src]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>{delete libs[src];rej(new Error('load'))};document.head.appendChild(s)}))}
+
+/* ---------- diagrams: compressed JPEGs in IndexedDB (not localStorage) ---------- */
+const DIAG_PAPERS=new Set(['gs1','gs2','gs3','gs4']);
+let IDBP=null;const memImgs=new Map();
+function idb(){if(!IDBP)IDBP=new Promise((res,rej)=>{try{const r=indexedDB.open('upsc-tracker',1);r.onupgradeneeded=()=>r.result.createObjectStore('imgs');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return IDBP}
+function idbTx(mode,fn){return idb().then(db=>new Promise((res,rej)=>{const t=db.transaction('imgs',mode),st=t.objectStore('imgs');const out=fn(st);t.oncomplete=()=>res(out&&'result'in out?out.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}))}
+async function imgPut(id,blob){memImgs.set(id,blob);await idbTx('readwrite',st=>{st.put(blob,id)});memImgs.delete(id)}
+async function imgGet(id){if(memImgs.has(id))return memImgs.get(id);try{return(await idbTx('readonly',st=>st.get(id)))||null}catch(e){return null}}
+async function imgDel(id){memImgs.delete(id);try{await idbTx('readwrite',st=>{st.delete(id)})}catch(e){}}
+async function imgClear(){memImgs.clear();try{await idbTx('readwrite',st=>{st.clear()})}catch(e){}}
+async function compress(file){
+  const url=URL.createObjectURL(file);
+  try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+    const MAX=1200,sc=Math.min(1,MAX/Math.max(img.naturalWidth,img.naturalHeight)),w=Math.max(1,Math.round(img.naturalWidth*sc)),h=Math.max(1,Math.round(img.naturalHeight*sc));
+    const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
+    let q=.78,blob;do{blob=await new Promise(r=>c.toBlob(r,'image/jpeg',q));q-=.1}while(blob&&blob.size>180000&&q>.4);
+    if(!blob)throw new Error('encode');return{blob,w,h}}
+  finally{URL.revokeObjectURL(url)}}
+const b2d=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+const d2b=d=>{const[h,b64]=d.split(',');const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:(h.match(/data:([^;]+)/)||[])[1]||'image/jpeg'})};
+
+/* ---------- modal ---------- */
+let onClose=null;
+function openModal(html,cls=''){ $('#modal').innerHTML=`<div class="ov"><div class="md ${cls}" role="dialog" aria-modal="true">${html}</div></div>`;
+  const f=$('#modal [autofocus]')||$('#modal input,#modal textarea,#modal select');if(f)setTimeout(()=>f.focus(),30);return $('#modal .md')}
+function closeModal(force){if(!force&&onClose&&onClose()===false)return;onClose=null;$('#modal').innerHTML=''}
+function ask(text,yes,label='Delete'){
+  const el=document.createElement('div');el.className='ov';el.style.zIndex=70;
+  el.innerHTML=`<div class="md" role="alertdialog" aria-modal="true"><p style="margin:0 0 6px;font-size:16px">${esc(text)}</p><div class="mf"><button class="btn" data-n>Cancel</button><button class="btn pri" data-y>${esc(label)}</button></div></div>`;
+  document.body.appendChild(el);el.querySelector('[data-y]').focus();
+  el.addEventListener('click',e=>{if(e.target.closest('[data-y]')){el.remove();yes()}else if(e.target.closest('[data-n]')||e.target===el)el.remove()});
+}
+$('#modal').addEventListener('click',e=>{if(e.target.classList.contains('ov')||e.target.closest('[data-close]'))closeModal()});
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const top=document.querySelector('body>.ov');if(top){top.remove();return}if($('#modal').innerHTML)closeModal()});
+
+/* ---------- tabs ---------- */
+function setTab(t,push){if(t==='mains')t=U.lastMain||'progress';if(!['prelims','progress','pyqs','time'].includes(t))t='progress';U.tab=t;
+  const top=t==='progress'||t==='pyqs'?'mains':t;if(top==='mains'){U.lastMain=t;saveUI()}
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===top));
+  $('#subnav').hidden=top!=='mains';document.querySelectorAll('#subnav [data-sub]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sub===t));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===({pyqs:'v-pyqs',time:'v-time',prelims:'v-prelims'}[t]||'v-mains')));
+  if(push&&location.hash!=='#'+t){try{history.replaceState(null,'','#'+t)}catch(e){location.hash=t}}
+  render();}
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab,true)});
+$('#subnav').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(b){setTab(b.dataset.sub,true);scrollTo({top:0})}});
+addEventListener('hashchange',()=>setTab(location.hash.slice(1)));
+
+/* =====================================================
+   TRACKER (Prelims & Mains)
+   ===================================================== */
+/* merged daily tally: manual log + PYQs completed that day */
+let LC=null;
+function tally(){if(LC)return LC;const all={},pyq={};
+  for(const[k,d]of Object.entries(S.log.mains))all[k]={...d};
+  for(const[id,a]of Object.entries(S.ans)){const q=QBY(id);if(!q||!isDone(id))continue;
+    const day=a.doneOn||(a.at?ymd(new Date(a.at)):null);if(!day)continue;
+    (pyq[day]=pyq[day]||{})[q.paper]=(pyq[day][q.paper]||0)+1;(all[day]=all[day]||{})[q.paper]=num(all[day][q.paper])+1}
+  return LC={all,pyq}}
+const L=m=>m==='mains'?tally().all:S.log[m];
+const cnt=(m,k,paper)=>{const d=L(m)[k];if(!d)return 0;return paper==='all'?Object.values(d).reduce((a,b)=>a+num(b),0):num(d[paper])};
+const lvl=(v,mx)=>v<=0?0:Math.min(4,Math.max(1,Math.ceil(v/Math.max(mx,1)*4)));
+
+function streaks(m,p){
+  const days=Object.keys(L(m)).filter(k=>cnt(m,k,p)>0).sort();
+  let best=0,run=0,prev=null;
+  for(const k of days){run=(prev&&ymd(addD(pd(prev),1))===k)?run+1:1;best=Math.max(best,run);prev=k}
+  let cur=0,d=new Date();if(cnt(m,ymd(d),p)===0)d=addD(d,-1);
+  while(cnt(m,ymd(d),p)>0){cur++;d=addD(d,-1)}
+  return{cur,best,days:days.length};
+}
+
+function renderTrack(m){
+  const M=MODES[m],u=U[m],el=$('#v-'+m);
+  const papers=M.papers,day=S.log[m][u.date]||{};
+  const keys=Object.keys(L(m)),pq=(m==='mains'&&tally().pyq[u.date])||{},pqTot=Object.values(pq).reduce((a,b)=>a+b,0);
+  const gp=u.gp,hp=u.hp;let total=0,bestDay=0,bestK='';for(const k of keys){total+=cnt(m,k,gp);const v=cnt(m,k,hp);if(v>bestDay){bestDay=v;bestK=k}}
+  const psel=(act,v)=>`<select class="psel" data-act="${act}" aria-label="Paper"><option value="all">All papers</option>${papers.map(p=>`<option value="${p[0]}" ${v===p[0]?'selected':''}>${p[1]}</option>`).join('')}</select>`;
+  const t=new Date();let wk=0,mo=0;
+  for(let i=0;i<7;i++)wk+=cnt(m,ymd(addD(t,-i)),gp);
+  for(let d=new Date(t.getFullYear(),t.getMonth(),1);d<=t;d=addD(d,1))mo+=cnt(m,ymd(d),gp);
+  const sk=streaks(m,gp),dayTot=papers.reduce((a,p)=>a+num(day[p[0]]),0);
+    el.innerHTML=`
+  <div class="bar"><h2>Answer writing &amp; tests</h2></div>
+  <div class="g2">
+    <section class="card"><h3>${M.logTitle}</h3><div class="sub">${M.logSub}</div>
+      <div class="drow"><button class="btn sm" data-act="dprev" aria-label="Previous day">‹</button><input type="date" data-act="date" value="${u.date}" max="${today()}" aria-label="Date"><button class="btn sm" data-act="dnext" aria-label="Next day">›</button><button class="btn sm ghost" data-act="dtoday">Today</button></div>
+      <div class="ins">${papers.map(p=>`<label><span>${p[1]}</span><input type="number" min="0" step="1" inputmode="numeric" data-p="${p[0]}" value="${day[p[0]]??''}" placeholder="0">${pq[p[0]]?`<small class="pqn">+${pq[p[0]]} PYQ${pq[p[0]]>1?'s':''}</small>`:''}</label>`).join('')}</div>
+      <div class="lf"><span class="sub" data-daysum>${dayTot+pqTot?`${dayTot+pqTot} ${M.unit} on ${fmtY(pd(u.date))}${pqTot?` (${pqTot} from PYQs)`:''}`:`Nothing logged for ${fmtY(pd(u.date))}`}</span><button class="btn pri" data-act="savelog">Save day</button></div>
+    </section>
+    <section class="card"><div class="hd"><h3>At a glance</h3>${psel('gp',gp)}</div>
+      <div class="stats">
+        <div class="st"><b>${total}</b><span>Total ${M.unit}</span></div>
+        <div class="st"><b>${wk}</b><span>Last 7 days</span></div>
+        <div class="st"><b>${sk.cur}<small style="font-size:15px"> d</small></b><span>Current streak · best ${sk.best} d</span></div>
+        <div class="st"><b>${sk.days?r1(total/sk.days):0}</b><span>Per active day · ${mo} this month</span></div>
+      </div></section>
+  </div>
+  <section class="card"><div class="hd"><div><h3>Consistency</h3><div class="sub">${bestDay?`Best day: ${bestDay} on ${fmtY(pd(bestK))}. Tap a square to edit that day.`:'Squares fill in as you log. Tap a square to edit that day.'}</div></div>
+    <div class="hdc">${psel('hp',hp)}<div class="seg" role="group" aria-label="Heatmap range">${['week','month','year'].map(v=>`<button data-act="view" data-v="${v}" aria-pressed="${u.view===v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div></div></div>
+    <div class="nav" style="margin-bottom:10px"><button class="btn sm" data-act="aprev" aria-label="Earlier">‹</button><strong data-rangelabel></strong><button class="btn sm" data-act="anext" aria-label="Later">›</button><button class="btn sm ghost" data-act="atoday">Today</button></div>
+    <div data-hm></div></section>
+  <section class="card"><div class="hd"><h3>By paper</h3><span class="sub">All time · last 30 days</span></div><div class="pr">${byPaper(m)}</div></section>
+  ${testsHTML(m)}`;
+  drawHM(m);drawTests(m);
+}
+
+function byPaper(m){
+  const P=MODES[m].papers,tot={},rec={},lim=ymd(addD(new Date(),-29));
+  for(const[k,d]of Object.entries(L(m)))for(const[p,v]of Object.entries(d)){tot[p]=(tot[p]||0)+num(v);if(k>=lim)rec[p]=(rec[p]||0)+num(v)}
+  const mx=Math.max(1,...P.map(p=>tot[p[0]]||0));
+  return P.map(p=>`<div class="prw"><span>${p[1]}</span><span class="tr"><i style="width:${(tot[p[0]]||0)/mx*100}%;background:${p[2]}"></i></span><span class="n"><b>${tot[p[0]]||0}</b> · ${rec[p[0]]||0}</span></div>`).join('');
+}
+
+function drawHM(m){
+  const u=U[m],box=document.querySelector(`#v-${m} [data-hm]`),lab=document.querySelector(`#v-${m} [data-rangelabel]`),unit=MODES[m].unit;
+  const a=pd(u.anchor),sel=u.date;
+  if(u.view==='year'){
+    const end=a,start=monStart(addD(end,-364));let mx=0;
+    for(let d=start;d<=end;d=addD(d,1))mx=Math.max(mx,cnt(m,ymd(d),u.hp));
+    let cols='',d=start,lastM=-1,sum=0;
+    while(d<=end){let c='',ml='';const cm=d.getMonth();if(cm!==lastM){ml=MON[cm];lastM=cm}
+      for(let i=0;i<7;i++){const k=ymd(d);if(d>end)c+='<i class="c x"></i>';else{const v=cnt(m,k,u.hp);sum+=v;c+=`<i class="c l${lvl(v,mx)}${k===sel?' sel':''}" data-d="${k}" title="${fmtY(d)}: ${v} ${unit}"></i>`}d=addD(d,1)}
+      cols+=`<div class="col">${ml?`<b>${ml}</b>`:''}${c}</div>`}
+    lab.textContent=`${fmtY(start)} – ${fmtY(end)} · ${sum} ${unit}`;
+    box.innerHTML=`<div class="scroll" data-sc><div class="hm"><div class="dl"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span>Sun</span></div><div class="cols">${cols}</div></div></div>
+      <div class="leg">Less <i class="c"></i><i class="c l1"></i><i class="c l2"></i><i class="c l3"></i><i class="c l4"></i> More</div>`;
+    const sc=box.querySelector('[data-sc]');sc.scrollLeft=sc.scrollWidth;
+  }else if(u.view==='month'){
+    const y=a.getFullYear(),mo=a.getMonth(),first=new Date(y,mo,1),last=new Date(y,mo+1,0);
+    let mx=0,sum=0,act=0;for(let d=first;d<=last;d=addD(d,1)){const v=cnt(m,ymd(d),u.hp);mx=Math.max(mx,v);sum+=v;if(v)act++}
+    let h=WD.map(w=>`<span class="wd">${w}</span>`).join('');
+    for(let d=monStart(first);d<=last||d.getDay()!==1;d=addD(d,1)){const k=ymd(d),v=cnt(m,k,u.hp),out=d.getMonth()!==mo;
+      h+=`<button class="mc l${out?0:lvl(v,mx)}${out?' out':''}${k===sel?' sel':''}" data-d="${k}" title="${fmtY(d)}: ${v} ${unit}"><small>${d.getDate()}</small><b>${v||''}</b></button>`}
+    lab.textContent=`${MONL[mo]} ${y} · ${sum} ${unit} on ${act} day${act===1?'':'s'}`;
+    box.innerHTML=`<div class="mg">${h}</div>`;
+  }else{
+    const s=monStart(a),P=MODES[m].papers,show=u.hp==='all'?P:P.filter(p=>p[0]===u.hp);
+    let mx=1,sum=0;const rows=[];
+    for(let i=0;i<7;i++){const d=addD(s,i),k=ymd(d),v=cnt(m,k,u.hp);mx=Math.max(mx,v);sum+=v;rows.push([d,k,v])}
+    lab.textContent=`${fmt(s)} – ${fmtY(addD(s,6))} · ${sum} ${unit}`;
+    box.innerHTML=`<div class="wk">${rows.map(([d,k,v])=>{const day=L(m)[k]||{};
+      return`<button class="wr" data-d="${k}" title="${fmtY(d)}"><span>${WD[(d.getDay()+6)%7]} ${d.getDate()}</span><span class="tr">${show.map(p=>`<i style="width:${num(day[p[0]])/mx*100}%;background:${p[2]}" title="${p[1]}: ${num(day[p[0]])}"></i>`).join('')}</span><span class="n">${v}</span></button>`}).join('')}</div>
+      <div class="keys">${show.map(p=>`<span><i style="background:${p[2]}"></i>${p[1]}</span>`).join('')}</div>`;
+  }
+}
+
+/* ---------- tests ---------- */
+function testsFor(m){const p=U[m].tp;return S.tests[m].filter(t=>p==='all'||t.paper===p).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0)}
+const pct=t=>t.outOf>0?t.marks/t.outOf*100:0;
+function testsHTML(m){
+  const L=testsFor(m),avg=L.length?L.reduce((a,t)=>a+pct(t),0)/L.length:0;
+  const best=L.reduce((b,t)=>!b||pct(t)>pct(b)?t:b,null);
+  let chips='';
+  if(U[m].tp==='all'&&L.length){const g={};for(const t of L)(g[t.paper]=g[t.paper]||[]).push(pct(t));
+    chips=`<div class="chips">${MODES[m].papers.filter(p=>g[p[0]]).map(p=>`<span class="chip"><i style="background:${p[2]}"></i>${p[1]}: avg ${r1(g[p[0]].reduce((a,b)=>a+b,0)/g[p[0]].length)}% · ${g[p[0]].length} test${g[p[0]].length>1?'s':''}</span>`).join('')}</div>`}
+  const rows=[...L].reverse().map(t=>`<tr><td class="nw" data-l="Date">${fmtY(pd(t.date))}</td><td data-l="Test">${esc(t.name)}</td><td class="nw" data-l="Paper">${esc(pname(m,t.paper))}</td><td class="r" data-l="Marks">${r1(t.marks)} / ${r1(t.outOf)}</td><td class="r" data-l="Score">${r1(pct(t))}%</td>
+    <td class="act" data-l=""><button class="btn sm ghost" data-act="tedit" data-id="${esc(t.id)}">Edit</button><button class="btn sm ghost dan" data-act="tdel" data-id="${esc(t.id)}">Delete</button></td></tr>`).join('');
+  return `<section class="card"><div class="hd"><div><h3>Test scores</h3><div class="sub">${L.length?`${L.length} test${L.length>1?'s':''} · average ${r1(avg)}% · best ${r1(pct(best))}% (${esc(best.name)})`:'No tests yet for '+esc(U[m].tp==='all'?'any paper':pname(m,U[m].tp))}</div></div>
+    <div class="hdc"><select class="psel" data-act="tp" aria-label="Paper"><option value="all">All papers</option>${MODES[m].papers.map(p=>`<option value="${p[0]}" ${U[m].tp===p[0]?'selected':''}>${p[1]}</option>`).join('')}</select><button class="btn pri" data-act="tadd">+ Add test</button></div></div>
+    ${L.length?`${chips}<div class="scroll" data-tsc><div class="fig" data-fig><svg role="img" aria-label="Test scores bar chart"></svg></div></div>
+    <div class="scroll" style="margin-top:14px"><table class="stack"><thead><tr><th>Date</th><th>Test</th><th>Paper</th><th class="r">Marks</th><th class="r">Score</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+    :`<div class="empty">Add a test with its name, date of submission and marks. Scores will chart here as bars.</div>`}</section>`;
+}
+const ROs={};
+function drawTests(m){
+  const wrap=document.querySelector(`#v-${m} [data-tsc]`);if(ROs[m]){ROs[m].disconnect();ROs[m]=null}if(!wrap)return;
+  const fig=wrap.querySelector('[data-fig]'),svg=fig.querySelector('svg'),L=testsFor(m);
+  const draw=()=>{
+    const avail=wrap.clientWidth||600,n=L.length,step=Math.max(avail<520?44:52,Math.min(110,(avail-44)/n));
+    const W=Math.max(avail,44+n*step),H=fig.clientHeight||270;fig.style.width=W+'px';
+    const top=24,bot=44,left=38,ch=H-top-bot,y=v=>top+ch-(v/100)*ch,bw=Math.min(40,step*.58);
+    let s='';
+    for(const g of [0,25,50,75,100])s+=`<line x1="${left}" x2="${W-6}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)"/><text x="${left-8}" y="${y(g)+4}" text-anchor="end" font-size="11" fill="var(--mute)">${g}%</text>`;
+    L.forEach((t,i)=>{const cx=left+step*(i+.5),p=Math.max(0,Math.min(100,pct(t))),yy=y(p),c=pcol(m,t.paper),d=pd(t.date);
+      s+=`<g><title>${esc(t.name)} · ${esc(pname(m,t.paper))} · ${r1(t.marks)}/${r1(t.outOf)} (${r1(pct(t))}%) · ${fmtY(d)}</title><rect x="${cx-bw/2}" y="${yy}" width="${bw}" height="${Math.max(1,y(0)-yy)}" rx="5" fill="${c}"/>
+        <text x="${cx}" y="${yy-6}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--ink)">${r1(t.marks)}</text>
+        <text x="${cx}" y="${H-bot+17}" text-anchor="middle" font-size="11" fill="var(--mute)">${fmt(d)}</text>
+        ${avail>=520?`<text x="${cx}" y="${H-bot+32}" text-anchor="middle" font-size="10.5" fill="var(--mute)">${esc(t.name.length>12?t.name.slice(0,11)+'…':t.name)}</text>`:''}</g>`});
+    const avg=L.reduce((a,t)=>a+pct(t),0)/n;
+    s+=`<line x1="${left}" x2="${W-6}" y1="${y(avg)}" y2="${y(avg)}" stroke="var(--ink)" stroke-dasharray="5 4" opacity=".55"/><text x="${W-8}" y="${y(avg)-6}" text-anchor="end" font-size="11" font-weight="600" fill="var(--ink)">avg ${r1(avg)}%</text>`;
+    svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+  };
+  ROs[m]=new ResizeObserver(()=>requestAnimationFrame(draw));ROs[m].observe(wrap);
+}
+
+function testModal(m,t){
+  const M=MODES[m],ed=!!t;t=t||{name:'',paper:U[m].tp!=='all'?U[m].tp:M.papers[0][0],date:today(),marks:'',outOf:M.outOf};
+  openModal(`<div class="mh"><h3>${ed?'Edit test':'Add test'}</h3><button class="x" data-close aria-label="Close">×</button></div>
+    <form class="fm" id="tf"><label>Name of the test<input type="text" name="name" required value="${esc(t.name)}" placeholder="e.g. Vision IAS Mock 3" autofocus></label>
+    <div class="two"><label>Paper<select name="paper">${M.papers.map(p=>`<option value="${p[0]}" ${t.paper===p[0]?'selected':''}>${p[1]}</option>`).join('')}</select></label>
+    <label>Date of submission<input type="date" name="date" required value="${esc(t.date)}"></label></div>
+    <div class="two"><label>Marks scored<input type="number" name="marks" step="0.25" min="0" inputmode="decimal" required value="${esc(t.marks)}"></label>
+    <label>Out of<input type="number" name="outOf" step="0.25" min="1" inputmode="decimal" required value="${esc(t.outOf)}"></label></div>
+    <div class="err" id="terr"></div>
+    <div class="mf"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">${ed?'Save changes':'Add test'}</button></div></form>`);
+  $('#tf').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target);
+    const o={name:String(f.get('name')).trim(),paper:f.get('paper'),date:f.get('date'),marks:num(f.get('marks')),outOf:num(f.get('outOf'))};
+    if(!o.name||!o.date){$('#terr').textContent='Name and date are required.';return}
+    if(o.outOf<=0){$('#terr').textContent='"Out of" must be more than 0.';return}
+    if(o.marks>o.outOf){$('#terr').textContent='Marks can\'t be more than the total.';return}
+    if(ed)Object.assign(t,o);else S.tests[m].push({id:uid(),...o});
+    save();closeModal(true);render();toast(ed?'Test updated':'Test added');});
+}
+
+function bindTrack(m){
+  const el=$('#v-'+m),u=U[m];
+  el.addEventListener('change',e=>{const a=e.target.dataset.act;
+    if(a==='gp'||a==='hp'||a==='tp'){u[a]=e.target.value;saveUI();renderTrack(m)}
+    if(a==='date'&&e.target.value){u.date=e.target.value>today()?today():e.target.value;renderTrack(m)}});
+  el.addEventListener('input',e=>{if(e.target.dataset.p){const tot=[...el.querySelectorAll('[data-p]')].reduce((a,i)=>a+num(i.value),0);const pt=Object.values(tally().pyq[u.date]||{}).reduce((a,b)=>a+b,0);el.querySelector('[data-daysum]').textContent=`${tot+pt} ${MODES[m].unit}${pt?` (${pt} from PYQs)`:''} · unsaved`}});
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.p){e.preventDefault();el.querySelector('[data-act=savelog]').click()}});
+  el.addEventListener('click',e=>{
+    const c=e.target.closest('[data-d]');if(c&&c.closest('[data-hm]')){u.date=c.dataset.d>today()?today():c.dataset.d;renderTrack(m);const i=el.querySelector('[data-p]');i&&i.focus({preventScroll:false});return}
+    const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+    if(a==='dprev'){u.date=ymd(addD(pd(u.date),-1));renderTrack(m)}
+    if(a==='dnext'){const n=ymd(addD(pd(u.date),1));if(n<=today()){u.date=n;renderTrack(m)}}
+    if(a==='dtoday'){u.date=today();renderTrack(m)}
+    if(a==='savelog'){const rec={};let any=false;
+      for(const i of el.querySelectorAll('[data-p]')){const v=Math.max(0,Math.round(num(i.value)));if(i.value!==''&&v>0){rec[i.dataset.p]=v;any=true}}
+      if(any)S.log[m][u.date]=rec;else delete S.log[m][u.date];save();renderTrack(m);toast(any?`Saved ${fmtY(pd(u.date))}`:'Day cleared')}
+    if(a==='view'){u.view=b.dataset.v;saveUI();renderTrack(m)}
+    if(a==='aprev'||a==='anext'){const s=a==='aprev'?-1:1,d=pd(u.anchor);
+      if(u.view==='year')d.setFullYear(d.getFullYear()+s);else if(u.view==='month'){d.setDate(1);d.setMonth(d.getMonth()+s)}else d.setDate(d.getDate()+7*s);
+      u.anchor=ymd(d);drawHM(m)}
+    if(a==='atoday'){u.anchor=today();drawHM(m)}
+    if(a==='tadd')testModal(m);
+    if(a==='tedit')testModal(m,S.tests[m].find(t=>t.id===b.dataset.id));
+    if(a==='tdel'){const t=S.tests[m].find(t=>t.id===b.dataset.id);ask(`Delete "${t.name}"?`,()=>{S.tests[m]=S.tests[m].filter(x=>x!==t);save();render();toast('Test deleted')})}
+  });
+}
+
+/* =====================================================
+   PYQs
+   ===================================================== */
+const pyqAll=p=>[...BUILTIN.filter(q=>q.paper===p),...S.custom.filter(q=>q.paper===p).map(q=>({...q,sec:-1,no:0,ord:1e6,sub:'',topic:q.topic||''}))]
+  .sort((a,b)=>b.year-a.year||a.ord-b.ord||String(a.id).localeCompare(String(b.id)));
+const A=id=>S.ans[id]||{};
+const QBY=id=>BMAP.get(id)||S.custom.find(c=>c.id===id);
+const filled=id=>{const a=A(id);return partsOf(QBY(id)).filter(([k])=>String(a[k]||'').trim()).length};
+const isDone=id=>filled(id)===partsOf(QBY(id)).length;
+
+function pyqFiltered(){const u=U.pyq,s=u.search.trim().toLowerCase();
+  return pyqAll(u.paper).filter(q=>(s||u.year==='all'||String(q.year)===String(u.year))&&(u.sec==='all'||String(q.sec)===String(u.sec))
+    &&(u.status==='all'||(u.status==='done'?isDone(q.id):!isDone(q.id)))&&(!s||q.q.toLowerCase().includes(s)||String(q.topic).toLowerCase().includes(s)))}
+
+function rowHTML(q){const P=partsOf(q),f=filled(q.id),d=f===P.length;
+  return`<article class="q ${d?'done':''}${q.case?' case':''}" data-id="${esc(q.id)}">
+    <div class="qm"><span>${esc(q.year)}</span><span>${esc(q.marks)} marks</span>${q.case?'<span class="cs">Case study</span>':''}${A(q.id).img?'<span class="dgt">Diagram</span>':''}${q.topic?`<span class="t">${esc(q.topic)}</span>`:''}${q.sec>=0&&SECS[q.paper]?`<span>${esc(SECS[q.paper][q.sec])}${q.sub?' › '+esc(q.sub.replace(/\.$/,'')):''}</span>`:''}</div>
+    <button class="qt" data-act="open">${esc(q.q)}</button>
+    <div class="qf"><span class="pb" aria-label="${f} of ${P.length} parts written">${P.map((p,i)=>`<i class="${i<f?'f':''}"></i>`).join('')}</span><span class="pl">${d?'Completed':f?`${f} of ${P.length} written`:'Not started'}</span></div></article>`}
+
+function renderPyq(){
+  const u=U.pyq,el=$('#v-pyqs'),all=pyqAll(u.paper);
+  if(u.sec!=='all'&&!SECS[u.paper])u.sec='all';
+  const years=[...new Set(all.map(q=>q.year))].sort((a,b)=>b-a);
+  if(!years.includes(+u.year))u.year=years.length?String(years[0]):'all';
+  const done=all.filter(q=>isDone(q.id)).length,L=pyqFiltered();
+  const groups=[];for(const q of L){let g=groups[groups.length-1];if(!g||g.y!==q.year)groups.push(g={y:q.year,qs:[]});g.qs.push(q)}
+  el.innerHTML=`
+  <div class="bar"><h2>Mains PYQs</h2>
+    <label class="sel">Paper <select data-act="ppaper">${PYQ_PAPERS.map(p=>`<option value="${p[0]}" ${u.paper===p[0]?'selected':''}>${p[1]} (${pyqAll(p[0]).length})</option>`).join('')}</select></label></div>
+  ${all.length?`<section class="card"><div class="sum"><h3>${esc(pname('mains',u.paper))}: ${done} of ${all.length} done</h3><strong>${Math.round(done/all.length*100)}%</strong>
+    <div class="big" style="grid-column:1/-1"><i style="width:${done/all.length*100}%"></i></div></div>
+    <div class="yrs">${years.map(y=>{const t=all.filter(q=>q.year===y),dn=t.filter(q=>isDone(q.id)).length;
+      return`<button class="yr" data-act="yr" data-y="${y}" aria-pressed="${String(u.year)===String(y)}"><b>${y}</b><small>${dn}/${t.length}</small><span class="mini"><i style="width:${dn/t.length*100}%"></i></span></button>`}).join('')}</div></section>
+  <div class="flt">
+    <input type="text" data-act="search" placeholder="Search questions or topics" value="${esc(u.search)}" aria-label="Search">
+    <label class="sel">Year <select data-act="pyear" aria-label="Year">${years.map(y=>`<option ${String(u.year)===String(y)?'selected':''}>${y}</option>`).join('')}</select></label>
+    ${SECS[u.paper]?`<select data-act="psec" aria-label="Topic"><option value="all">All topics</option>${SECS[u.paper].map((s,i)=>`<option value="${i}" ${String(u.sec)===String(i)?'selected':''}>${esc(s)}</option>`).join('')}</select>`:''}
+    <div class="seg" role="group" aria-label="Status">${[['all','All'],['pending','Pending'],['done','Done']].map(([v,l])=>`<button data-act="pstat" data-v="${v}" aria-pressed="${u.status===v}">${l}</button>`).join('')}</div>
+  </div>
+  <div class="count">${u.search.trim()?`Searching all years: ${L.length} match${L.length===1?'':'es'}. Clear the search to go back to ${esc(u.year)}.`:`${esc(u.year)}: ${L.length} question${L.length===1?'':'s'}. Tap a question to write your answer.`}</div>
+  <div data-list>${groups.map(g=>{const dn=g.qs.filter(q=>isDone(q.id)).length;return`<div class="yh">${g.y}<small>${dn} of ${g.qs.length} done</small></div>${g.qs.map(rowHTML).join('')}`}).join('')||'<div class="empty">No questions match these filters.</div>'}</div>`
+  :`<section class="card empty"><h3 style="color:var(--ink);margin-bottom:6px">No ${esc(pname('mains',u.paper))} PYQs yet</h3>Questions for this paper haven't been loaded yet. You can add them one at a time below.</section>`}
+  ${all.length&&!u.search.trim()?(()=>{const i=years.indexOf(+u.year),newer=years[i-1],older=years[i+1];return`<div class="ystep">${older?`<button class="btn" data-act="yr" data-y="${older}">‹ ${older}</button>`:'<span></span>'}${newer?`<button class="btn" data-act="yr" data-y="${newer}">${newer} ›</button>`:'<span></span>'}</div>`})():''}
+  <div class="foot"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="qadd">+ Add question</button></div>
+    <button class="btn pri" data-act="export">Convert into a Word document</button></div>`;
+}
+
+function refreshRow(id){const el=document.querySelector(`#v-pyqs .q[data-id="${CSS.escape(id)}"]`);const q=pyqAll(U.pyq.paper).find(x=>x.id===id);
+  if(el&&q)el.outerHTML=rowHTML(q);updatePyqSummary()}
+function updatePyqSummary(){ // light refresh without losing scroll: rebuild summary parts only
+  const u=U.pyq,all=pyqAll(u.paper),done=all.filter(q=>isDone(q.id)).length,el=$('#v-pyqs');
+  const h=el.querySelector('.sum h3'),s=el.querySelector('.sum strong'),b=el.querySelector('.sum .big i');
+  if(h){h.textContent=`${pname('mains',u.paper)}: ${done} of ${all.length} done`;s.textContent=Math.round(done/all.length*100)+'%';b.style.width=done/all.length*100+'%'}
+  el.querySelectorAll('.yr').forEach(y=>{const t=all.filter(q=>q.year===+y.dataset.y),dn=t.filter(q=>isDone(q.id)).length;y.querySelector('small').textContent=`${dn}/${t.length}`;y.querySelector('.mini i').style.width=dn/t.length*100+'%'});
+  el.querySelectorAll('.yh').forEach(hd=>{let n=hd.nextElementSibling,t=0,dn=0;while(n&&n.classList.contains('q')){t++;if(n.classList.contains('done'))dn++;n=n.nextElementSibling}hd.querySelector('small').textContent=`${dn} of ${t} done`});
+}
+
+function editor(id){
+  const list=pyqFiltered(),idx=list.findIndex(q=>q.id===id),q=list[idx]||pyqAll(U.pyq.paper).find(x=>x.id===id);if(!q)return;
+  const a=A(id),P=partsOf(q);let dirty=false;
+  openModal(`<div class="mh"><div class="sub">${esc(pname('mains',q.paper))} · ${esc(q.year)} · ${esc(q.marks)} marks${q.topic?' · '+esc(q.topic):''}</div><button class="x" data-close aria-label="Close">×</button></div>
+    ${q.case?'<div class="sub" style="margin-bottom:4px;color:var(--acc);font-weight:600">Case study</div>':''}<p class="eq">${esc(q.q)}</p>
+    ${DIAG_PAPERS.has(q.paper)?`<div class="dg" data-dg><div class="dgh"><b>Diagram</b><small>Optional. Goes at the top right of this answer in Word and PDF.</small></div><div data-dgbody></div><input type="file" accept="image/*" hidden data-dgfile></div>`:''}
+    <div class="ep"><span class="pb" data-epb>${P.map(()=>'<i></i>').join('')}</span><span data-ept></span></div>
+    ${P.map(([k,l])=>`<label class="part"><div>${l}<small data-w="${k}"></small></div><textarea data-k="${k}" rows="${k==='b'?10:k==='so'?7:4}" placeholder="Write the ${l.toLowerCase()}…">${esc(a[k]||'')}</textarea></label>`).join('')}
+    <div class="err" data-eerr></div>
+    <div class="mf"><span class="sp" style="display:flex;gap:6px"><button class="btn sm" data-nav="-1" ${idx<=0?'disabled':''}>‹ Prev</button><button class="btn sm" data-nav="1" ${idx<0||idx>=list.length-1?'disabled':''}>Next ›</button>
+    ${q.builtin?'':'<button class="btn sm ghost dan" data-qdel>Delete question</button>'}</span>
+    <button class="btn" data-close>Close</button><button class="btn pri" data-esave>Save</button></div>`,'wide');
+  const md=$('#modal .md'),tas=[...md.querySelectorAll('textarea')];
+  const dgEl=md.querySelector('[data-dg]');
+  if(dgEl){const body=dgEl.querySelector('[data-dgbody]'),fi=dgEl.querySelector('[data-dgfile]');let ourl=null;
+    const draw=async()=>{const m=A(id).img;if(ourl){URL.revokeObjectURL(ourl);ourl=null}
+      if(!m){body.innerHTML='<button class="btn sm" data-dgadd>+ Add diagram</button>';return}
+      const b=await imgGet(id);
+      if(!b){body.innerHTML='<span class="sub">This diagram is stored in another browser. </span><button class="btn sm" data-dgadd>Add it here</button>';return}
+      ourl=URL.createObjectURL(b);
+      body.innerHTML=`<img class="dgimg" src="${ourl}" alt="Diagram for this answer"><div class="dgact"><span class="sub">${esc(m.kb)} KB</span><button class="btn sm" data-dgadd>Replace</button><button class="btn sm ghost dan" data-dgdel>Remove</button></div>`};
+    draw();
+    body.addEventListener('click',e=>{
+      if(e.target.closest('[data-dgadd]'))fi.click();
+      if(e.target.closest('[data-dgdel]'))ask('Remove this diagram?',async()=>{await imgDel(id);const o=S.ans[id];if(o){delete o.img;if(!PARTS.concat(CASE_PARTS).some(([k])=>String(o[k]||'').trim()))delete S.ans[id]}save();draw();refreshRow(id);toast('Diagram removed')},'Remove')});
+    fi.addEventListener('change',async()=>{const f=fi.files[0];fi.value='';if(!f)return;body.innerHTML='<span class="sub">Compressing…</span>';
+      try{const r=await compress(f);let stored=true;try{await imgPut(id,r.blob)}catch(x){stored=false}
+        const o=S.ans[id]||(S.ans[id]={});o.img={w:r.w,h:r.h,kb:Math.max(1,Math.round(r.blob.size/1024))};save();await draw();refreshRow(id);
+        toast(stored?`Diagram saved · ${o.img.kb} KB (was ${Math.round(f.size/1024)} KB)`:'Diagram kept for this visit only: browser storage is unavailable')}
+      catch(x){draw();toast('Could not read that image. Try a JPG or PNG.')}});
+  }
+  const upd=()=>{const n=tas.filter(t=>t.value.trim()).length;md.querySelectorAll('[data-epb] i').forEach((i,j)=>i.classList.toggle('f',j<n));
+    md.querySelector('[data-ept]').textContent=n===P.length?`All ${P.length} parts written: saving marks it complete`:`${n} of ${P.length} parts written`;
+    tas.forEach(t=>{md.querySelector(`[data-w="${t.dataset.k}"]`).textContent=words(t.value)+(words(t.value)===1?' word':' words')})};
+  upd();
+  md.addEventListener('input',e=>{if(e.target.tagName!=='TEXTAREA')return;dirty=true;upd()});
+  const doSave=()=>{const prev=S.ans[id]||{},was=isDone(id),o={};tas.forEach(t=>o[t.dataset.k]=t.value);const n=tas.filter(t=>t.value.trim()).length;
+    o.at=new Date().toISOString();
+    if(n===P.length)o.doneOn=(was&&(prev.doneOn||(prev.at&&ymd(new Date(prev.at)))))||today();
+    if(prev.img)o.img=prev.img;
+    if(!n&&!o.img){delete S.ans[id]}else S.ans[id]=o;
+    save();dirty=false;refreshRow(id);
+    toast(n===P.length?(was?'Saved':`Completed · added to ${fmt(pd(o.doneOn))}'s tally`):`Saved draft · ${n}/${P.length} parts`);};
+  onClose=()=>{if(!dirty)return true;ask('You have unsaved changes. Discard them?',()=>{dirty=false;closeModal(true)},'Discard');return false};
+  md.querySelector('[data-esave]').addEventListener('click',doSave);
+  md.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();doSave()}});
+  md.querySelectorAll('[data-nav]').forEach(b=>b.addEventListener('click',()=>{const go=()=>{onClose=null;editor(list[idx+ +b.dataset.nav].id)};
+    if(dirty)ask('Save changes before moving on?',()=>{doSave();go()},'Save');else go()}));
+  const del=md.querySelector('[data-qdel]');if(del)del.addEventListener('click',()=>ask('Delete this question and its answer?',()=>{S.custom=S.custom.filter(c=>c.id!==id);delete S.ans[id];imgDel(id);save();closeModal(true);renderPyq();toast('Question deleted')}));
+}
+
+function addQModal(){
+  const u=U.pyq;openModal(`<div class="mh"><h3>Add a PYQ</h3><button class="x" data-close aria-label="Close">×</button></div>
+  <form class="fm" id="qf"><div class="two"><label>Paper<select name="paper">${PYQ_PAPERS.map(p=>`<option value="${p[0]}" ${u.paper===p[0]?'selected':''}>${p[1]}</option>`).join('')}</select></label>
+  <label>Year<input type="number" name="year" min="1990" max="2100" required value="${new Date().getFullYear()}"></label></div>
+  <div class="two"><label>Marks<input type="number" name="marks" min="0.5" step="0.5" required value="${u.paper==='essay'?125:15}"></label><label>Topic (optional)<input type="text" name="topic"></label></div>
+  <label>Question<textarea name="q" rows="4" required autofocus></textarea></label>
+  <label style="display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-weight:500"><input type="checkbox" name="case" style="width:18px;height:18px;min-height:0;accent-color:var(--acc)">Case study (answer as Introduction, Stakeholders, Ethical dilemmas, Ethical issues, Solutions, Way forward)</label><div class="err" id="qerr"></div>
+  <div class="mf"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Add question</button></div></form>`);
+  $('#qf').addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.target),q=String(f.get('q')).trim();
+    if(!q){$('#qerr').textContent='Write the question.';return}
+    S.custom.push({id:'c-'+uid(),paper:f.get('paper'),year:Math.round(num(f.get('year'))),marks:num(f.get('marks')),q,topic:String(f.get('topic')).trim(),case:!!f.get('case')});
+    U.pyq.paper=f.get('paper');saveUI();save();closeModal(true);renderPyq();toast('Question added')});
+}
+/* ---------- export ---------- */
+function exportModal(){
+  const u=U.pyq;const allYears=[...new Set(PYQ_PAPERS.flatMap(p=>pyqAll(p[0]).map(q=>q.year)))].sort((a,b)=>a-b);
+  openModal(`<div class="mh"><h3>Convert into a document</h3><button class="x" data-close aria-label="Close">×</button></div>
+  <form class="fm" id="xf">
+   <div><div class="hd" style="margin:0 0 6px"><b style="font-size:14px">Papers</b></div><div class="ck">${PYQ_PAPERS.map(p=>{const n=pyqAll(p[0]).length;return`<label class="${n?'':'off'}"><input type="checkbox" name="p" value="${p[0]}" ${p[0]===u.paper&&n?'checked':''} ${n?'':'disabled'}>${p[1]} <small>${n}</small></label>`}).join('')}</div></div>
+   <div><div class="hd" style="margin:0 0 6px"><b style="font-size:14px">Years</b><span><button type="button" class="lnk" data-ya="1">Select all</button><button type="button" class="lnk" data-ya="0">Clear</button></span></div>
+    <div class="ck">${allYears.map(y=>`<label><input type="checkbox" name="y" value="${y}" ${u.year==='all'||String(u.year)===String(y)?'checked':''}>${y}</label>`).join('')||'<span class="sub">No questions yet.</span>'}</div></div>
+   <div><b style="font-size:14px;display:block;margin-bottom:6px">Format</b><div class="ck"><label><input type="radio" name="f" value="docx" checked>Word (.docx)</label><label><input type="radio" name="f" value="pdf">PDF</label></div></div>
+   <div class="sub" id="xprev"></div><div class="err" id="xerr"></div>
+   <div class="mf"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri" id="xgo">Create document</button></div></form>`);
+  const f=$('#xf');
+  const pick=()=>{const ps=[...f.querySelectorAll('[name=p]:checked')].map(i=>i.value),ys=new Set([...f.querySelectorAll('[name=y]:checked')].map(i=>+i.value));
+    const sections=[];let n=0,w=0;for(const p of PYQ_PAPERS.map(x=>x[0]).filter(x=>ps.includes(x))){const yrs={};
+      for(const q of pyqAll(p).filter(q=>ys.has(q.year)).sort((a,b)=>a.year-b.year||a.ord-b.ord)){(yrs[q.year]=yrs[q.year]||[]).push(q);n++;if(filled(q.id))w++}
+      const ks=Object.keys(yrs).map(Number).sort((a,b)=>a-b);if(ks.length)sections.push({paper:pname('mains',p),years:ks.map(y=>({year:y,qs:yrs[y].map(q=>({id:q.id,q:q.q,marks:q.marks,a:A(q.id),parts:partsOf(q),case:!!q.case,img:A(q.id).img||null}))}))})}
+    return{sections,n,w}};
+  const prev=()=>{const r=pick();const ni=r.sections.reduce((a,s)=>a+s.years.reduce((b,y)=>b+y.qs.filter(q=>q.img).length,0),0);$('#xprev').textContent=r.n?`${r.n} questions · ${r.w} with written answers · ${r.n-r.w} left blank for writing${ni?` · ${ni} diagram${ni>1?'s':''}`:''}`:'Choose at least one paper and one year.'};prev();
+  f.addEventListener('change',prev);
+  f.querySelectorAll('[data-ya]').forEach(b=>b.addEventListener('click',()=>{f.querySelectorAll('[name=y]').forEach(i=>i.checked=b.dataset.ya==='1');prev()}));
+  f.addEventListener('submit',async e=>{e.preventDefault();const r=pick();if(!r.n){$('#xerr').textContent='Nothing selected.';return}
+    const fmtSel=f.querySelector('[name=f]:checked').value,go=$('#xgo');go.disabled=true;go.textContent='Preparing…';$('#xerr').textContent='';
+    const ys=[...new Set(r.sections.flatMap(s=>s.years.map(y=>y.year)))].sort((a,b)=>a-b);
+    const name=`UPSC Mains PYQs ${r.sections.map(s=>s.paper.replace(/\s+/g,'')).join(' ')} ${ys[0]}${ys.length>1?'-'+ys[ys.length-1]:''}.${fmtSel}`;
+    try{let blob;
+      for(const s of r.sections)for(const yy of s.years)for(const q of yy.qs)if(q.img){const b=await imgGet(q.id);q.img=b?{data:new Uint8Array(await b.arrayBuffer()),w:q.img.w,h:q.img.h}:null}
+      if(fmtSel==='docx'){await loadScript('https://cdn.jsdelivr.net/npm/docx@9.15.4/dist/index.iife.js');blob=await buildDocx(window.docx,r.sections)}
+      else{await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');blob=buildPdf(window.jspdf,r.sections)}
+      if(await saveFile(name,blob))closeModal(true);
+    }catch(err){$('#xerr').textContent='Could not build the document. Check your connection and try again.'}
+    go.disabled=false;go.textContent='Create document';});
+}
+/*EXPORT-START*/
+function buildDocx(D,sections){
+  const{Document,Packer,Paragraph,TextRun,HeadingLevel,ImageRun,HorizontalPositionRelativeFrom,HorizontalPositionAlign,VerticalPositionRelativeFrom,TextWrappingType,TextWrappingSide}=D;const kids=[];
+  const lines=t=>String(t||'').split(/\r?\n/);
+  const fig=im=>{let w=200,h=Math.round(w*im.h/im.w);if(h>250){h=250;w=Math.round(h*im.w/im.h)}
+    return new ImageRun({type:'jpg',data:im.data,transformation:{width:w,height:h},floating:{horizontalPosition:{relative:HorizontalPositionRelativeFrom.MARGIN,align:HorizontalPositionAlign.RIGHT},verticalPosition:{relative:VerticalPositionRelativeFrom.PARAGRAPH,offset:0},wrap:{type:TextWrappingType.SQUARE,side:TextWrappingSide.LEFT},margins:{left:114300,bottom:114300,top:0,right:0}}})};
+  kids.push(new Paragraph({heading:HeadingLevel.TITLE,children:[new TextRun('UPSC Mains PYQs')]}));
+  for(const s of sections){kids.push(new Paragraph({heading:HeadingLevel.HEADING_1,children:[new TextRun(s.paper)]}));let k=0;
+    for(const y of s.years){kids.push(new Paragraph({heading:HeadingLevel.HEADING_2,children:[new TextRun(String(y.year))]}));
+      for(const q of y.qs){k++;
+        kids.push(new Paragraph({spacing:{before:240,after:120},children:[new TextRun({text:`Q${k}. ${q.case?'[Case study] ':''}${q.q} (${q.marks} marks)`,bold:true})]}));
+        let pic=q.img&&q.img.data?fig(q.img):null;const take=()=>{const r=pic;pic=null;return r?[r]:[]};
+        const has=q.parts.some(([p])=>String(q.a[p]||'').trim());
+        if(!has){for(let i=0;i<6;i++)kids.push(new Paragraph({children:[...take(),new TextRun('')]}));continue}
+        for(const[p,l]of q.parts){
+          kids.push(new Paragraph({spacing:{before:120},children:[...take(),new TextRun({text:l+':',italics:true})]}));
+          const t=String(q.a[p]||'').trim();
+          if(t)for(const ln of lines(t))kids.push(new Paragraph({children:[new TextRun(ln)]}));
+          else for(let i=0;i<2;i++)kids.push(new Paragraph({children:[new TextRun('')]}));
+        }}}}
+  const doc=new Document({creator:'UPSC Progress',title:'UPSC Mains PYQs',styles:{default:{document:{run:{font:'Calibri',size:23}}}},sections:[{children:kids}]});
+  return Packer.toBlob(doc);
+}
+function buildPdf(J,sections){
+  const doc=new J.jsPDF({unit:'pt',format:'a4'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),mg=56,mw=W-mg*2;let y=mg,fig=null;
+  const clean=t=>String(t||'').replace(/₹/g,'Rs ').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/[^\x09\x0A\x0D\x20-\x7E -ÿ–—…]/g,'');
+  const pg=()=>doc.internal.getNumberOfPages();
+  const beside=()=>fig&&fig.page===pg()&&y<fig.bottom;
+  const newPage=()=>{doc.addPage();y=mg};
+  const put=(t,{size=11,style='normal',gap=4,lh=1.45}={})=>{doc.setFont('helvetica',style);doc.setFontSize(size);const L=size*lh;
+    const line=str=>{if(y+L>H-mg)newPage();doc.text(str,mg,y+size);y+=L};
+    for(const para of clean(t).split(/\r?\n/)){const ws=para.split(/\s+/).filter(Boolean);if(!ws.length){line('');continue}
+      let cur='';for(const w of ws){const nx=cur?cur+' '+w:w;const lim=beside()?mw-fig.w-14:mw;if(!cur||doc.getTextWidth(nx)<=lim)cur=nx;else{line(cur);cur=w}}line(cur)}
+    y+=gap};
+  const blank=n=>{for(let i=0;i<n;i++){y+=16;if(y>H-mg)newPage()}};
+  put('UPSC Mains PYQs',{size:20,style:'bold',gap:10});
+  for(const s of sections){put(s.paper,{size:16,style:'bold',gap:6});let k=0;
+    for(const yy of s.years){put(String(yy.year),{size:13,style:'bold',gap:6});
+      for(const q of yy.qs){k++;if(beside())y=fig.bottom;fig=null;y+=6;put(`Q${k}. ${q.case?'[Case study] ':''}${q.q} (${q.marks} marks)`,{style:'bold',gap:6});
+        if(q.img&&q.img.data){let iw=150,ih=iw*q.img.h/q.img.w;if(ih>190){ih=190;iw=ih*q.img.w/q.img.h}if(y+ih>H-mg)newPage();
+          doc.addImage(q.img.data,'JPEG',W-mg-iw,y+2,iw,ih);fig={page:pg(),bottom:y+ih+10,w:iw}}
+        const has=q.parts.some(([p])=>String(q.a[p]||'').trim());
+        if(!has){blank(6);continue}
+        for(const[p,l]of q.parts){put(l+':',{style:'italic',gap:2});const t=String(q.a[p]||'').trim();if(t)put(t,{gap:6});else blank(2)}}}}
+  if(beside())y=fig.bottom;
+  return doc.output('blob');
+}
+/*EXPORT-END*/
+
+function bindPyq(){
+  const el=$('#v-pyqs'),u=U.pyq;
+  el.addEventListener('change',e=>{const a=e.target.dataset.act;
+    if(a==='ppaper'){u.paper=e.target.value;u.year='all';u.sec='all';saveUI();renderPyq()}
+    if(a==='pyear'){u.year=e.target.value;saveUI();renderPyq()}
+    if(a==='psec'){u.sec=e.target.value;saveUI();renderPyq()}
+  });
+  let st;el.addEventListener('input',e=>{if(e.target.dataset.act==='search'){clearTimeout(st);st=setTimeout(()=>{u.search=e.target.value;saveUI();const p=e.target.selectionStart;renderPyq();const i=el.querySelector('[data-act=search]');i.focus();try{i.setSelectionRange(p,p)}catch(x){}},220)}});
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+    if(a==='open')editor(b.closest('.q').dataset.id);
+    if(a==='yr'){u.year=b.dataset.y;saveUI();renderPyq();const f=document.querySelector('#v-pyqs .flt');if(f)f.scrollIntoView({behavior:'smooth',block:'start'})}
+    if(a==='pstat'){u.status=b.dataset.v;saveUI();renderPyq()}
+    if(a==='qadd')addQModal();if(a==='export')exportModal();});
+}
+
+/* =====================================================
+   TIME STUDIED
+   ===================================================== */
+const SUBJ_GROUPS=[
+  ['gs1','GS 1',18,[['art','Art & Culture'],['modhist','Modern History'],['postind','Post-Independence'],['worldhist','World History'],['society','Society'],['geo','Geography']]],
+  ['gs2','GS 2',214,[['polity','Polity'],['gov','Governance'],['sj','Social Justice'],['ir','International Relations']]],
+  ['gs3','GS 3',145,[['eco','Economy'],['agri','Agriculture'],['st','Science & Tech'],['env','Environment'],['isec','Internal Security']]],
+  ['gs4','GS 4',285,[['gs4','GS 4']]],
+  ['psir','PSIR',178,[['psir1','PSIR Paper 1'],['psir2','PSIR Paper 2']]],
+  ['oth','Other',42,[['news','Newspaper'],['others','Others']]]];
+const SUBJ={},GCOL={};
+SUBJ_GROUPS.forEach(([g,gn,h,list])=>{GCOL[g]=`hsl(${h} 38% 46%)`;list.forEach(([id,n],i)=>{const l=list.length===1?44:30+i*(36/(list.length-1));SUBJ[id]={id,name:n,group:g,gname:gn,color:`hsl(${h} ${g==='oth'?30:40}% ${Math.round(l)}%)`}})});
+const fmtDur=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?`${h}h${r?' '+r+'m':''}`:`${r}m`};
+const hms=ms=>{const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return`${h}:${pad(m)}:${pad(x)}`};
+const hhmm=ms=>{const d=new Date(ms);return`${pad(d.getHours())}:${pad(d.getMinutes())}`};
+let TCc=null;
+function ttally(){if(TCc)return TCc;const d={};
+  for(const e of S.time.entries){let x=e.start;while(x<e.end){const ds=new Date(x),nx=new Date(ds.getFullYear(),ds.getMonth(),ds.getDate()+1).getTime(),seg=Math.min(e.end,nx)-x,k=ymd(ds);
+    (d[k]=d[k]||{})[e.subj]=(d[k][e.subj]||0)+seg/60000;x=Math.min(e.end,nx)}}
+  return TCc=d}
+const inF=(subj,f)=>f==='all'||f===subj||(f.startsWith('g:')&&SUBJ[subj]&&SUBJ[subj].group===f.slice(2));
+const tv=(k,f='all')=>{const d=ttally()[k];if(!d)return 0;let t=0;for(const[sj,v]of Object.entries(d))if(inF(sj,f))t+=v;return t};
+const fLabel=f=>f==='all'?'all subjects':f.startsWith('g:')?(SUBJ_GROUPS.find(g=>g[0]===f.slice(2))||[0,''])[1]:SUBJ[f]?SUBJ[f].name:'';
+const subjOpts=sel=>SUBJ_GROUPS.map(([g,gn,h,list])=>`<optgroup label="${gn}">${list.map(([id,n])=>`<option value="${id}" ${sel===id?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('');
+const fsel=(act,v)=>`<select class="psel" data-act="${act}" aria-label="Filter"><option value="all">All subjects</option>${SUBJ_GROUPS.map(([g,gn,h,list])=>`<optgroup label="${gn}">${list.length>1?`<option value="g:${g}" ${v==='g:'+g?'selected':''}>${gn}: all</option>`:''}${list.map(([id,n])=>`<option value="${id}" ${v===id?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}</select>`;
+
+function timerHTML(){const T=S.time.timer,u=U.time;
+  if(T){const sj=SUBJ[T.subj]||{name:T.subj,color:'#888'},long=Date.now()-T.start>12*3600e3;
+    return`<div class="hd"><h3>Timer running</h3><span class="chip"><i style="background:${sj.color}"></i>${esc(sj.name)}</span></div>
+      <div class="clock" data-clock>${hms(Date.now()-T.start)}</div>
+      <div class="sub" style="margin:6px 0 16px">Started ${(()=>{const t0=new Date(new Date().setHours(0,0,0,0)).getTime();return T.start>=t0?hhmm(T.start):T.start>=t0-864e5?`${hhmm(T.start)} yesterday`:`${fmt(new Date(T.start))}, ${hhmm(T.start)}`})()}${T.note?' · '+esc(T.note):''}</div>
+      ${long?'<div class="err" style="margin-bottom:12px">Running for over 12 hours. If you forgot to stop it, stop now and correct the end time in the entry.</div>':''}
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="tstop">Stop and log</button><button class="btn ghost dan" data-act="tdiscard">Discard</button></div>`}
+  return`<div class="hd"><h3>Timer</h3><button class="lnk" data-act="tmanual">+ Add time manually</button></div>
+    <form class="fm" data-tstart><label>Subject<select name="subj">${subjOpts(u.last)}</select></label>
+    <label>Note (optional)<input type="text" name="note" maxlength="120" placeholder="e.g. Laxmikanth ch. 12"></label>
+    <button class="btn pri big-start">Start timer</button></form>`}
+
+function renderTime(){const el=$('#v-time'),u=U.time,tt=ttally(),t=new Date(),tk=today();
+  const gf=u.gf;let wk=0,mo=0,tot=0,act=0,best=0,bestK='';
+  for(let i=0;i<7;i++)wk+=tv(ymd(addD(t,-i)),gf);
+  for(let d=new Date(t.getFullYear(),t.getMonth(),1);d<=t;d=addD(d,1))mo+=tv(ymd(d),gf);
+  for(const k of Object.keys(tt)){const v=tv(k,gf);if(v>=1){tot+=v;act++;if(v>best){best=v;bestK=k}}}
+  let cur=0,d=new Date();if(tv(ymd(d),gf)<1)d=addD(d,-1);while(tv(ymd(d),gf)>=1){cur++;d=addD(d,-1)}
+  el.innerHTML=`
+  <div class="bar"><h2>Time studied</h2></div>
+  <div class="g2"><section class="card tmr" data-timer>${timerHTML()}</section>
+    <section class="card"><div class="hd"><h3>At a glance</h3>${fsel('tgf',gf)}</div><div class="stats">
+      <div class="st"><b>${fmtDur(tv(tk,gf))}</b><span>Today</span></div>
+      <div class="st"><b>${fmtDur(wk)}</b><span>Last 7 days</span></div>
+      <div class="st"><b>${cur}<small style="font-size:15px"> d</small></b><span>Study streak · ${fmtDur(mo)} this month</span></div>
+      <div class="st"><b>${act?fmtDur(tot/act):'0m'}</b><span>Per study day${best?` · best ${fmtDur(best)}`:''}</span></div></div></section></div>
+  <section class="card"><div class="hd"><div><h3>How the day was spent</h3><div class="sub" data-daytot></div></div>
+    <div class="seg" role="group" aria-label="Group by">${[['subj','Subjects'],['paper','Papers']].map(([v,l])=>`<button data-act="tpie" data-v="${v}" aria-pressed="${u.pie===v}">${l}</button>`).join('')}</div></div>
+    <div class="drow"><button class="btn sm" data-act="tdprev" aria-label="Previous day">‹</button><input type="date" data-act="tdate" value="${u.date}" max="${tk}" aria-label="Day"><button class="btn sm" data-act="tdnext" aria-label="Next day">›</button><button class="btn sm ghost" data-act="tdtoday">Today</button></div>
+    <div data-pie></div><div data-ents></div></section>
+  <section class="card"><div class="hd"><div><h3>Consistency</h3><div class="sub">Hours studied per day. Tap a square to open that day.</div></div>
+    <div class="hdc">${fsel('thf',u.hf)}<div class="seg" role="group" aria-label="Heatmap range">${['week','month','year'].map(v=>`<button data-act="tview" data-v="${v}" aria-pressed="${u.view===v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div></div></div>
+    <div class="nav" style="margin-bottom:10px"><button class="btn sm" data-act="taprev" aria-label="Earlier">‹</button><strong data-trange></strong><button class="btn sm" data-act="tanext" aria-label="Later">›</button><button class="btn sm ghost" data-act="tatoday">Today</button></div>
+    <div data-thm></div></section>
+  <section class="card"><div class="hd"><h3>By subject</h3><div class="seg" role="group" aria-label="Period">${[['7','7 days'],['30','30 days'],['all','All time']].map(([v,l])=>`<button data-act="tper" data-v="${v}" aria-pressed="${u.per===v}">${l}</button>`).join('')}</div></div><div class="pr" data-tbars></div></section>`;
+  drawPie();drawTHM();drawTBars();}
+
+function drawPie(){const u=U.time,box=$('#v-time [data-pie]'),day=ttally()[u.date]||{};
+  const agg={};for(const[sj,v]of Object.entries(day)){const key=u.pie==='paper'?(SUBJ[sj]?SUBJ[sj].group:'oth'):sj;agg[key]=(agg[key]||0)+v}
+  const rows=Object.entries(agg).filter(([,v])=>v>=.5).sort((a,b)=>b[1]-a[1]),tot=rows.reduce((a,[,v])=>a+v,0);
+  const nm=k=>u.pie==='paper'?(SUBJ_GROUPS.find(g=>g[0]===k)||[0,k])[1]:(SUBJ[k]?SUBJ[k].name:k),col=k=>u.pie==='paper'?GCOL[k]||'#888':(SUBJ[k]?SUBJ[k].color:'#888');
+  $('#v-time [data-daytot]').textContent=tot?`${fmtDur(tot)} on ${fmtY(pd(u.date))}`:`Nothing logged on ${fmtY(pd(u.date))}`;
+  if(!tot){box.innerHTML='<div class="empty">Start the timer or add time manually. The chart fills in as sessions are logged.</div>';drawEnts();return}
+  const R=90,r=58,cx=100,cy=100;let a0=-Math.PI/2,paths='';
+  const pt=(a,rr)=>`${(cx+rr*Math.cos(a)).toFixed(2)} ${(cy+rr*Math.sin(a)).toFixed(2)}`;
+  for(const[k,v]of rows){const f=v/tot;
+    if(f>.9999){paths+=`<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${col(k)}" stroke-width="${R-r}"><title>${esc(nm(k))}: ${fmtDur(v)}</title></circle>`;break}
+    const a1=a0+f*2*Math.PI,lg=f>.5?1:0;
+    paths+=`<path d="M${pt(a0,R)} A${R} ${R} 0 ${lg} 1 ${pt(a1,R)} L${pt(a1,r)} A${r} ${r} 0 ${lg} 0 ${pt(a0,r)} Z" fill="${col(k)}" stroke="var(--card)" stroke-width="1.5"><title>${esc(nm(k))}: ${fmtDur(v)} (${Math.round(f*100)}%)</title></path>`;a0=a1}
+  box.innerHTML=`<div class="pie"><svg viewBox="0 0 200 200" role="img" aria-label="Time by ${u.pie==='paper'?'paper':'subject'}">${paths}<text x="100" y="98" text-anchor="middle" font-size="22" font-weight="600" fill="var(--ink)" font-family="Inter,sans-serif">${fmtDur(tot)}</text><text x="100" y="118" text-anchor="middle" font-size="11" fill="var(--mute)">studied</text></svg>
+    <div class="lg">${rows.map(([k,v])=>`<div class="lgr"><i style="background:${col(k)}"></i><span>${esc(nm(k))}</span><b>${fmtDur(v)}</b><small>${Math.round(v/tot*100)}%</small></div>`).join('')}</div></div>`;
+  drawEnts()}
+
+function drawEnts(){const u=U.time,box=$('#v-time [data-ents]'),d0=pd(u.date).getTime(),d1=addD(pd(u.date),1).getTime();
+  const L=S.time.entries.filter(e=>e.end>d0&&e.start<d1).sort((a,b)=>a.start-b.start);
+  box.innerHTML=L.length?`<div class="ents"><div class="sub" style="margin:18px 0 6px">Sessions</div>${L.map(e=>{const sj=SUBJ[e.subj]||{name:e.subj,color:'#888'};
+    return`<button class="ent" data-act="tedit" data-id="${esc(e.id)}"><i style="background:${sj.color}"></i><span class="et">${hhmm(e.start)}–${hhmm(e.end)}</span><span class="en">${esc(sj.name)}${e.note?`<small>${esc(e.note)}</small>`:''}</span><b>${fmtDur((e.end-e.start)/60000)}</b></button>`}).join('')}</div>`:''}
+
+function drawTHM(){const u=U.time,box=$('#v-time [data-thm]'),lab=$('#v-time [data-trange]'),f=u.hf,a=pd(u.anchor),sel=u.date,V=k=>tv(k,f);
+  if(u.view==='year'){const end=a,start=monStart(addD(end,-364));let mx=0,sum=0;
+    for(let d=start;d<=end;d=addD(d,1))mx=Math.max(mx,V(ymd(d)));
+    let cols='',d=start,lastM=-1;
+    while(d<=end){let c='',ml='';const cm=d.getMonth();if(cm!==lastM){ml=MON[cm];lastM=cm}
+      for(let i=0;i<7;i++){const k=ymd(d);if(d>end)c+='<i class="c x"></i>';else{const v=V(k);sum+=v;c+=`<i class="c l${lvl(v,mx)}${k===sel?' sel':''}" data-d="${k}" title="${fmtY(d)}: ${fmtDur(v)}"></i>`}d=addD(d,1)}
+      cols+=`<div class="col">${ml?`<b>${ml}</b>`:''}${c}</div>`}
+    lab.textContent=`${fmtY(start)} – ${fmtY(end)} · ${fmtDur(sum)}`;
+    box.innerHTML=`<div class="scroll" data-sc><div class="hm"><div class="dl"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span>Sun</span></div><div class="cols">${cols}</div></div></div>
+      <div class="leg">Less <i class="c"></i><i class="c l1"></i><i class="c l2"></i><i class="c l3"></i><i class="c l4"></i> More</div>`;
+    const sc=box.querySelector('[data-sc]');sc.scrollLeft=sc.scrollWidth;
+  }else if(u.view==='month'){const y=a.getFullYear(),mo=a.getMonth(),first=new Date(y,mo,1),last=new Date(y,mo+1,0);let mx=0,sum=0,ac=0;
+    for(let d=first;d<=last;d=addD(d,1)){const v=V(ymd(d));mx=Math.max(mx,v);sum+=v;if(v>=1)ac++}
+    let h=WD.map(w=>`<span class="wd">${w}</span>`).join('');
+    for(let d=monStart(first);d<=last||d.getDay()!==1;d=addD(d,1)){const k=ymd(d),v=V(k),out=d.getMonth()!==mo;
+      h+=`<button class="mc l${out?0:lvl(v,mx)}${out?' out':''}${k===sel?' sel':''}" data-d="${k}" title="${fmtY(d)}: ${fmtDur(v)}"><small>${d.getDate()}</small><b>${v>=1?(v/60).toFixed(v<600?1:0)+'h':''}</b></button>`}
+    lab.textContent=`${MONL[mo]} ${y} · ${fmtDur(sum)} over ${ac} day${ac===1?'':'s'}`;box.innerHTML=`<div class="mg">${h}</div>`;
+  }else{const st=monStart(a),ids=Object.keys(SUBJ).filter(id=>inF(id,f));let mx=1,sum=0;const rows=[];
+    for(let i=0;i<7;i++){const d=addD(st,i),k=ymd(d),v=V(k);mx=Math.max(mx,v);sum+=v;rows.push([d,k,v])}
+    lab.textContent=`${fmt(st)} – ${fmtY(addD(st,6))} · ${fmtDur(sum)}`;
+    const used=new Set();box.innerHTML=`<div class="wk">${rows.map(([d,k,v])=>{const day=ttally()[k]||{};
+      return`<button class="wr" data-d="${k}" title="${fmtY(d)}"><span>${WD[(d.getDay()+6)%7]} ${d.getDate()}</span><span class="tr">${ids.filter(id=>day[id]>0).map(id=>{used.add(id);return`<i style="width:${day[id]/mx*100}%;background:${SUBJ[id].color}" title="${SUBJ[id].name}: ${fmtDur(day[id])}"></i>`}).join('')}</span><span class="n" style="min-width:56px">${fmtDur(v)}</span></button>`}).join('')}</div>
+      <div class="keys">${[...used].map(id=>`<span><i style="background:${SUBJ[id].color}"></i>${SUBJ[id].name}</span>`).join('')}</div>`}}
+
+function drawTBars(){const u=U.time,box=$('#v-time [data-tbars]'),tt=ttally(),lim=u.per==='all'?'':ymd(addD(new Date(),-(+u.per-1)));const tot={};
+  for(const[k,d]of Object.entries(tt))if(!lim||k>=lim)for(const[sj,v]of Object.entries(d))tot[sj]=(tot[sj]||0)+v;
+  const rows=Object.entries(tot).filter(([,v])=>v>=1).sort((a,b)=>b[1]-a[1]),mx=rows.length?rows[0][1]:1,all=rows.reduce((a,[,v])=>a+v,0);
+  box.innerHTML=rows.length?rows.map(([sj,v])=>{const S2=SUBJ[sj]||{name:sj,color:'#888'};return`<div class="prw tb"><span>${esc(S2.name)}</span><span class="tr"><i style="width:${v/mx*100}%;background:${S2.color}"></i></span><span class="n"><b>${fmtDur(v)}</b> · ${Math.round(v/all*100)}%</span></div>`}).join(''):'<div class="empty">No time logged in this period yet.</div>'}
+
+function entryModal(e){const ed=!!e,u=U.time,now=new Date();
+  const base=e?new Date(e.start):(u.date===today()?new Date(now.getTime()-60*60000):new Date(pd(u.date).setHours(9,0)));
+  const endD=e?new Date(e.end):new Date(base.getTime()+60*60000);
+  openModal(`<div class="mh"><h3>${ed?'Edit session':'Add time manually'}</h3><button class="x" data-close aria-label="Close">×</button></div>
+  <form class="fm" id="ef"><label>Subject<select name="subj">${subjOpts(e?e.subj:u.last)}</select></label>
+  <label>Date<input type="date" name="date" required value="${ymd(base)}" max="${today()}"></label>
+  <div class="two"><label>Start time<input type="time" name="time" required value="${pad(base.getHours())}:${pad(base.getMinutes())}"></label><label>End time<input type="time" name="end" required value="${pad(endD.getHours())}:${pad(endD.getMinutes())}"></label></div>
+  <div class="sub" id="edur"></div>
+  <label>Note (optional)<input type="text" name="note" maxlength="120" value="${esc(e?e.note:'')}"></label>
+  <div class="err" id="eerr"></div>
+  <div class="mf">${ed?'<button type="button" class="btn ghost dan sp" data-edel>Delete</button>':''}<button type="button" class="btn" data-close>Cancel</button><button class="btn pri">${ed?'Save changes':'Add session'}</button></div></form>`);
+  const calc=fm=>{const f=new FormData(fm),[y,mo,da]=String(f.get('date')).split('-').map(Number),[hh,mi]=String(f.get('time')).split(':').map(Number),[eh,em]=String(f.get('end')).split(':').map(Number);
+    if(!y||isNaN(hh)||isNaN(eh))return null;const st=new Date(y,mo-1,da,hh,mi).getTime();let en=new Date(y,mo-1,da,eh,em).getTime();const over=en<=st;if(over)en=new Date(y,mo-1,da+1,eh,em).getTime();
+    return{f,st,en,mins:Math.round((en-st)/60000),over}};
+  const show=()=>{const c=calc($('#ef'));$('#edur').textContent=!c?'':String(c.f.get('time'))===String(c.f.get('end'))?'':`Duration: ${fmtDur(c.mins)}${c.over?' (ends the next day)':''}`};show();
+  $('#ef').addEventListener('input',show);
+  $('#ef').addEventListener('submit',ev=>{ev.preventDefault();const c=calc(ev.target);
+    if(!c){$('#eerr').textContent='Pick a date, start time and end time.';return}
+    if(String(c.f.get('time'))===String(c.f.get('end'))){$('#eerr').textContent='Start and end time are the same.';return}
+    const{f,st,en,mins}=c;
+    if(en>Date.now()+60000){$('#eerr').textContent='That session would end in the future. Check the times.';return}
+    const o={subj:f.get('subj'),start:st,end:en,note:String(f.get('note')||'').trim()};
+    if(ed)Object.assign(e,o);else S.time.entries.push({id:uid(),...o});
+    U.time.last=o.subj;U.time.date=ymd(new Date(st));saveUI();save();closeModal(true);renderTime();toast(ed?'Session updated':`Added ${fmtDur(mins)} of ${SUBJ[o.subj].name}`)});
+  const del=$('#modal [data-edel]');if(del)del.addEventListener('click',()=>ask('Delete this session?',()=>{S.time.entries=S.time.entries.filter(x=>x!==e);save();closeModal(true);renderTime();toast('Session deleted')}));
+}
+
+function bindTime(){const el=$('#v-time'),u=U.time;
+  el.addEventListener('submit',e=>{if(!e.target.matches('[data-tstart]'))return;e.preventDefault();const f=new FormData(e.target);
+    S.time.timer={subj:f.get('subj'),start:Date.now(),note:String(f.get('note')||'').trim()};u.last=S.time.timer.subj;saveUI();save();renderTime();toast(`Timer started · ${SUBJ[u.last].name}`)});
+  el.addEventListener('change',e=>{const a=e.target.dataset.act;
+    if(a==='tgf'||a==='thf'){u[a.slice(1)]=e.target.value;saveUI();renderTime()}
+    if(a==='tdate'&&e.target.value){u.date=e.target.value>today()?today():e.target.value;drawPie();drawTHM()}});
+  el.addEventListener('click',e=>{
+    const c=e.target.closest('[data-d]');if(c&&c.closest('[data-thm]')){u.date=c.dataset.d>today()?today():c.dataset.d;$('#v-time [data-act=tdate]').value=u.date;drawPie();drawTHM();$('#v-time [data-pie]').closest('.card').scrollIntoView({behavior:'smooth',block:'start'});return}
+    const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
+    if(a==='tstop'){const T=S.time.timer;if(!T)return;const end=Date.now();S.time.timer=null;
+      if(end-T.start<60000){save();renderTime();toast('Under a minute, so it was not logged');return}
+      S.time.entries.push({id:uid(),subj:T.subj,start:T.start,end,note:T.note||''});u.date=today();save();renderTime();toast(`Logged ${fmtDur((end-T.start)/60000)} of ${SUBJ[T.subj]?SUBJ[T.subj].name:T.subj}`)}
+    if(a==='tdiscard')ask('Discard this running session without logging it?',()=>{S.time.timer=null;save();renderTime();toast('Timer discarded')},'Discard');
+    if(a==='tmanual')entryModal();
+    if(a==='tedit')entryModal(S.time.entries.find(x=>x.id===b.dataset.id));
+    if(a==='tpie'){u.pie=b.dataset.v;saveUI();el.querySelectorAll('[data-act=tpie]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===u.pie));drawPie()}
+    if(a==='tdprev'){u.date=ymd(addD(pd(u.date),-1));$('#v-time [data-act=tdate]').value=u.date;drawPie()}
+    if(a==='tdnext'){const n=ymd(addD(pd(u.date),1));if(n<=today()){u.date=n;$('#v-time [data-act=tdate]').value=u.date;drawPie()}}
+    if(a==='tdtoday'){u.date=today();$('#v-time [data-act=tdate]').value=u.date;drawPie()}
+    if(a==='tview'){u.view=b.dataset.v;saveUI();el.querySelectorAll('[data-act=tview]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===u.view));drawTHM()}
+    if(a==='taprev'||a==='tanext'){const s2=a==='taprev'?-1:1,d=pd(u.anchor);if(u.view==='year')d.setFullYear(d.getFullYear()+s2);else if(u.view==='month'){d.setDate(1);d.setMonth(d.getMonth()+s2)}else d.setDate(d.getDate()+7*s2);u.anchor=ymd(d);drawTHM()}
+    if(a==='tatoday'){u.anchor=today();drawTHM()}
+    if(a==='tper'){u.per=b.dataset.v;saveUI();el.querySelectorAll('[data-act=tper]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===u.per));drawTBars()}
+  });
+  setInterval(()=>{const T=S.time.timer,base='UPSC Progress Tracker';
+    if(!T){if(document.title!==base)document.title=base;return}
+    const s3=hms(Date.now()-T.start);document.title=`${s3} · ${SUBJ[T.subj]?SUBJ[T.subj].name:''}`;
+    const c=document.querySelector('#v-time [data-clock]');if(c)c.textContent=s3},1000);
+}
+
+/* =====================================================
+   Data menu: backup, import, demo, erase
+   ===================================================== */
+const hasData=()=>Object.keys(S.log.prelims).length+Object.keys(S.log.mains).length+S.tests.prelims.length+S.tests.mains.length+Object.keys(S.ans).length+S.custom.length+S.time.entries.length+(S.time.timer?1:0)>0;
+function menu(){const old=document.querySelector('.menu');if(old){old.remove();return}
+  const r=$('#dataBtn').getBoundingClientRect(),m=document.createElement('div');m.className='menu';
+  m.style.top=(r.bottom+8)+'px';m.style.right=Math.max(8,innerWidth-r.right)+'px';
+  const dg=Object.values(S.ans).filter(a=>a.img),kb=dg.reduce((a,x)=>a+x.img.kb,0);
+  m.innerHTML=`<p>Your data lives in this browser. Export a backup now and then, and import it on another device.${dg.length?` Diagrams: ${dg.length} (${kb>1024?(kb/1024).toFixed(1)+' MB':kb+' KB'}).`:''}</p>
+    <button data-m="exp">Export backup (.json)</button><button data-m="imp">Import backup…</button>
+    ${hasData()?'':'<button data-m="demo">Load demo data</button>'}<button data-m="wipe" style="color:var(--danger)">Erase all data…</button>`;
+  document.body.appendChild(m);
+  m.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;m.remove();const k=b.dataset.m;
+    if(k==='exp')(async()=>{const images={};for(const[id,a]of Object.entries(S.ans))if(a.img){const b=await imgGet(id);if(b)images[id]=await b2d(b)}
+      saveFile(`upsc-tracker-backup-${today()}.json`,new Blob([JSON.stringify({...S,images})],{type:'application/json'}))})();
+    if(k==='imp')$('#importFile').click();
+    if(k==='demo'){S=demo();save();render();toast('Demo data loaded')}
+    if(k==='wipe')ask('Erase every log, test and answer in this browser? This cannot be undone.',()=>{S=blank();imgClear();save();render();toast('All data erased')},'Erase');});
+  setTimeout(()=>document.addEventListener('click',function h(e){if(!m.contains(e.target)&&e.target!==$('#dataBtn')){m.remove();document.removeEventListener('click',h)}}),0);
+}
+$('#dataBtn').addEventListener('click',menu);
+$('#importFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const o=JSON.parse(await f.text());if(!o||!o.log||!o.tests)throw 0;ask('Replace the data in this browser with this backup?',async()=>{S=norm(o);await imgClear();for(const[id,d]of Object.entries(o.images||{})){try{await imgPut(id,d2b(d))}catch(x){}}save();render();toast('Backup imported')},'Import')}
+  catch(x){toast('That file is not a tracker backup')}});
+
+function demo(){const s=blank();s.demo=true;const t=new Date();let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let i=0;i<150;i++){const k=ymd(addD(t,-i));if(rnd()<.3)continue;
+    const d={};for(const p of MODES.mains.papers)if(rnd()<.32)d[p[0]]=1+Math.floor(rnd()*3);if(Object.keys(d).length)s.log.mains[k]=d;
+  }
+  for(let i=0;i<150;i++){if(rnd()<.18)continue;const d=addD(t,-i);let h=7+Math.floor(rnd()*3);const ids=Object.keys(SUBJ);
+    for(let j=0,n=1+Math.floor(rnd()*4);j<n;j++){const st=new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,Math.floor(rnd()*50)).getTime(),dur=(25+Math.floor(rnd()*110))*60000;
+      if(st+dur>Date.now())break;s.time.entries.push({id:uid(),subj:ids[Math.floor(rnd()*ids.length)],start:st,end:st+dur,note:''});h+=2+Math.floor(rnd()*2)}}
+  const nm=['Sectional 1','Sectional 2','Full length 1','Sectional 3','Full length 2','Full length 3','Mock 4','Mock 5'];
+  nm.forEach((n,i)=>{s.tests.mains.push({id:uid(),name:n,paper:MODES.mains.papers[i%7][0],date:ymd(addD(t,-110+i*14)),marks:70+Math.round(rnd()*50),outOf:250})});
+  BUILTIN.filter(q=>q.year===2025).slice(0,4).forEach((q,i)=>s.ans[q.id]=i<2?{i:'Sample introduction.',b:'Sample body.',c:'Sample conclusion.'}:{i:'Sample introduction only.'});
+  return s}
+function demoBar(){$('#demoBar').innerHTML=S.demo?`<div class="demo"><span>You are looking at demo data. It is not yours.</span><button class="btn sm" id="clrDemo">Remove demo data</button></div>`:'';
+  const b=$('#clrDemo');if(b)b.addEventListener('click',()=>ask('Remove the demo data? Anything you added while it was loaded is removed too.',()=>{S=blank();imgClear();save();render();toast('Demo data removed')},'Remove'))}
+
+/* ---------- keep tabs in sync, roll over at midnight ---------- */
+addEventListener('storage',e=>{if(e.key!==KEY)return;S=load();LC=null;TCc=null;render();if(!document.querySelector('#modal .md'))return;
+  const tf=document.querySelector('#modal #ef,#modal #tf');if(tf){closeModal(true);toast('Updated from another tab')}});
+let lastDay=today();
+setInterval(()=>{const t=today();if(t===lastDay)return;const old=lastDay;lastDay=t;
+  for(const u of [U.mains,U.time]){if(u.date===old)u.date=t;if(u.anchor===old)u.anchor=t}
+  if(!document.querySelector('#modal .md'))render()},30000);
+
+/* ---------- boot ---------- */
+function render(){demoBar();if(U.tab==='prelims')return;if(U.tab==='pyqs')renderPyq();else if(U.tab==='time')renderTime();else renderTrack('mains')}
+bindTrack('mains');bindPyq();bindTime();
+setTab(location.hash.slice(1)||'progress');
+}
+</script>
+</body>
+</html>
