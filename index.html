@@ -34,9 +34,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tabs button{border:0;background:none;padding:8px 16px;border-radius:9px;font-weight:600;cursor:pointer;color:var(--mute);min-height:38px}
 .tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
 .saved{font-size:13px;color:var(--mute);white-space:nowrap}
+[hidden]{display:none!important}
 main{max-width:1100px;margin:auto;padding:22px max(4vw,14px) 80px}
 .view{display:none}
-@media(max-width:600px){.top .in{gap:8px;padding-block:8px}.tabs{order:3;width:100%}.tabs button{flex:1}.saved{display:none}}.view.on{display:block}
+@media(max-width:600px){.top .in{gap:8px;padding-block:8px}.tabs{order:3;width:100%}.tabs button{flex:1}.saved{font-size:12px}.top .in:has(#authBtn:not([hidden])) .saved{display:none}}.view.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
 .card h3{font-size:17px}.sub{color:var(--mute);font-size:13.5px}
 .bar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
@@ -66,6 +67,7 @@ textarea{width:100%;resize:vertical;line-height:1.55}
     <button role="tab" data-tab="prelims">Prelims</button>
   </nav>
   <span class="saved" id="saved">Saved in this browser</span>
+  <button class="btn sm pri" id="authBtn" hidden>Sign in</button>
   <button class="btn sm" id="dataBtn" aria-haspopup="dialog">Data</button>
 </div></header>
 
@@ -335,7 +337,7 @@ function normLog(l){const out={};if(!isObj(l))return out;for(const[k,d]of Object
 function normAns(a){const out={};if(!isObj(a))return out;const keys=['i','b','c','sh','ed','ei','so','wf'];
   for(const[id,x]of Object.entries(a)){if(!isObj(x))continue;const r={};for(const k of keys)if(typeof x[k]==='string')r[k]=x[k];
     if(typeof x.at==='string')r.at=x.at;if(typeof x.doneOn==='string'&&DAYRE.test(x.doneOn))r.doneOn=x.doneOn;
-    if(isObj(x.img)&&num(x.img.w)>0&&num(x.img.h)>0)r.img={w:num(x.img.w),h:num(x.img.h),kb:Math.max(1,Math.round(num(x.img.kb)))};
+    if(isObj(x.img)&&num(x.img.w)>0&&num(x.img.h)>0){r.img={w:num(x.img.w),h:num(x.img.h),kb:Math.max(1,Math.round(num(x.img.kb)))};if(typeof x.img.v==='string'&&/^[a-z0-9]{4,24}$/.test(x.img.v))r.img.v=x.img.v}
     if(Object.keys(r).length)out[String(id)]=r}return out}
 function norm(o){const b=blank();if(!isObj(o))return b;
   const tests=a=>Array.isArray(a)?a.filter(isObj).map(t=>({id:String(t.id||uid()),name:String(t.name||'Test'),paper:String(t.paper||''),date:DAYRE.test(t.date)?t.date:today(),marks:num(t.marks),outOf:num(t.outOf)>0?num(t.outOf):250})):[];
@@ -349,10 +351,13 @@ let S=load();
 let U={tab:'progress',lastMain:'progress',time:{view:'year',anchor:today(),date:today(),gf:'all',hf:'all',pie:'subj',per:'7',last:'polity'},mains:{gp:'all',hp:'all',tp:'all',view:'year',anchor:today(),date:today()},pyq:{paper:'gs1',year:'all',status:'all',sec:'all',search:''}};
 try{const u=JSON.parse(localStorage.getItem(UKEY)||'null');if(u){if(u.lastMain==='pyqs')U.lastMain='pyqs';for(const k of ['mains','pyq','time'])Object.assign(U[k],u[k]||{});U.time.anchor=today();U.time.date=today();U.mains.anchor=today();U.mains.date=today();}}catch(e){}
 function saveUI(){try{localStorage.setItem(UKEY,JSON.stringify({lastMain:U.lastMain,mains:{gp:U.mains.gp,hp:U.mains.hp,tp:U.mains.tp,view:U.mains.view},pyq:U.pyq,time:{view:U.time.view,gf:U.time.gf,hf:U.time.hf,pie:U.time.pie,per:U.time.per,last:U.time.last}}))}catch(e){}}
+let SYNC=null;
+function saveLocal(){LC=null;TCc=null;try{localStorage.setItem(KEY,JSON.stringify(S));canStore=true;return true}catch(e){canStore=false;return false}}
 function save(){
-  LC=null;TCc=null;
-  try{localStorage.setItem(KEY,JSON.stringify(S));canStore=true;const t=new Date();$('#saved').textContent=`Saved ${pad(t.getHours())}:${pad(t.getMinutes())}`}
-  catch(e){canStore=false;$('#saved').textContent='Not saved: browser storage is off';}
+  const ok=saveLocal();
+  if(SYNC&&SYNC.active()){SYNC.touch();return}
+  if(ok){const t=new Date();$('#saved').textContent=`Saved${SYNC&&SYNC.on?' here':''} ${pad(t.getHours())}:${pad(t.getMinutes())}`}
+  else $('#saved').textContent='Not saved: browser storage is off';
 }
 if(!canStore)$('#saved').textContent='Browser storage is off: export a backup before leaving';
 
@@ -373,11 +378,23 @@ function loadScript(src){return libs[src]||(libs[src]=new Promise((res,rej)=>{co
 /* ---------- diagrams: compressed JPEGs in IndexedDB (not localStorage) ---------- */
 const DIAG_PAPERS=new Set(['gs1','gs2','gs3','gs4']);
 let IDBP=null;const memImgs=new Map();
-function idb(){if(!IDBP)IDBP=new Promise((res,rej)=>{try{const r=indexedDB.open('upsc-tracker',1);r.onupgradeneeded=()=>r.result.createObjectStore('imgs');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return IDBP}
-function idbTx(mode,fn){return idb().then(db=>new Promise((res,rej)=>{const t=db.transaction('imgs',mode),st=t.objectStore('imgs');const out=fn(st);t.oncomplete=()=>res(out&&'result'in out?out.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}))}
-async function imgPut(id,blob){memImgs.set(id,blob);await idbTx('readwrite',st=>{st.put(blob,id)});memImgs.delete(id)}
-async function imgGet(id){if(memImgs.has(id))return memImgs.get(id);try{return(await idbTx('readonly',st=>st.get(id)))||null}catch(e){return null}}
-async function imgDel(id){memImgs.delete(id);try{await idbTx('readwrite',st=>{st.delete(id)})}catch(e){}}
+function idb(){if(!IDBP)IDBP=new Promise((res,rej)=>{try{const r=indexedDB.open('upsc-tracker',2);
+  r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains('imgs'))db.createObjectStore('imgs');if(!db.objectStoreNames.contains('kv'))db.createObjectStore('kv')};
+  r.onblocked=()=>toast('Close other tabs of this tracker, then reload');
+  r.onsuccess=()=>{const db=r.result;db.onversionchange=()=>{db.close();IDBP=null};res(db)};r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return IDBP}
+function idbTx(mode,fn,store='imgs'){return idb().then(db=>new Promise((res,rej)=>{const t=db.transaction(store,mode),st=t.objectStore(store);const out=fn(st);t.oncomplete=()=>res(out&&'result'in out?out.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)}))}
+const kvGet=k=>idbTx('readonly',st=>st.get(k),'kv').catch(()=>undefined);
+const kvSet=(k,v)=>idbTx('readwrite',st=>{st.put(v,k)},'kv').catch(()=>{});
+const kvDel=k=>idbTx('readwrite',st=>{st.delete(k)},'kv').catch(()=>{});
+const kvClear=()=>idbTx('readwrite',st=>{st.clear()},'kv').catch(()=>{});
+/* v = the diagram's version (img.v); it names the file in the cloud and tells us when the local copy is stale */
+async function imgPut(id,blob,v){memImgs.set(id,blob);await idbTx('readwrite',st=>{st.put(blob,id)});memImgs.delete(id);if(v)await kvSet('lv:'+id,v)}
+async function imgLocal(id){if(memImgs.has(id))return memImgs.get(id);try{return(await idbTx('readonly',st=>st.get(id)))||null}catch(e){return null}}
+async function imgGet(id){const local=await imgLocal(id),v=S.ans[id]&&S.ans[id].img&&S.ans[id].img.v;
+  if(!v||!SYNC||!SYNC.active())return local;
+  if(local&&(await kvGet('lv:'+id))===v)return local;
+  const r=await SYNC.fetchImg(id,v);if(r){try{await imgPut(id,r,v)}catch(e){}return r}return local}
+async function imgDel(id){memImgs.delete(id);kvDel('lv:'+id);try{await idbTx('readwrite',st=>{st.delete(id)})}catch(e){}}
 async function imgClear(){memImgs.clear();try{await idbTx('readwrite',st=>{st.clear()})}catch(e){}}
 async function compress(file){
   const url=URL.createObjectURL(file);
@@ -676,7 +693,7 @@ function editor(id){
     const draw=async()=>{const m=A(id).img;if(ourl){URL.revokeObjectURL(ourl);ourl=null}
       if(!m){body.innerHTML='<button class="btn sm" data-dgadd>+ Add diagram</button>';return}
       const b=await imgGet(id);
-      if(!b){body.innerHTML='<span class="sub">This diagram is stored in another browser. </span><button class="btn sm" data-dgadd>Add it here</button>';return}
+      if(!b){body.innerHTML='<span class="sub">This diagram could not be loaded on this device. </span><button class="btn sm" data-dgadd>Add it here</button>';return}
       ourl=URL.createObjectURL(b);
       body.innerHTML=`<img class="dgimg" src="${ourl}" alt="Diagram for this answer"><div class="dgact"><span class="sub">${esc(m.kb)} KB</span><button class="btn sm" data-dgadd>Replace</button><button class="btn sm ghost dan" data-dgdel>Remove</button></div>`};
     draw();
@@ -684,8 +701,8 @@ function editor(id){
       if(e.target.closest('[data-dgadd]'))fi.click();
       if(e.target.closest('[data-dgdel]'))ask('Remove this diagram?',async()=>{await imgDel(id);const o=S.ans[id];if(o){delete o.img;if(!PARTS.concat(CASE_PARTS).some(([k])=>String(o[k]||'').trim()))delete S.ans[id]}save();draw();refreshRow(id);toast('Diagram removed')},'Remove')});
     fi.addEventListener('change',async()=>{const f=fi.files[0];fi.value='';if(!f)return;body.innerHTML='<span class="sub">Compressing…</span>';
-      try{const r=await compress(f);let stored=true;try{await imgPut(id,r.blob)}catch(x){stored=false}
-        const o=S.ans[id]||(S.ans[id]={});o.img={w:r.w,h:r.h,kb:Math.max(1,Math.round(r.blob.size/1024))};save();await draw();refreshRow(id);
+      try{const r=await compress(f),v=uid();let stored=true;try{await imgPut(id,r.blob,v)}catch(x){stored=false}
+        const o=S.ans[id]||(S.ans[id]={});o.img={w:r.w,h:r.h,kb:Math.max(1,Math.round(r.blob.size/1024)),v};save();await draw();refreshRow(id);
         toast(stored?`Diagram saved · ${o.img.kb} KB (was ${Math.round(f.size/1024)} KB)`:'Diagram kept for this visit only: browser storage is unavailable')}
       catch(x){draw();toast('Could not read that image. Try a JPG or PNG.')}});
   }
@@ -996,21 +1013,26 @@ function menu(){const old=document.querySelector('.menu');if(old){old.remove();r
   const r=$('#dataBtn').getBoundingClientRect(),m=document.createElement('div');m.className='menu';
   m.style.top=(r.bottom+8)+'px';m.style.right=Math.max(8,innerWidth-r.right)+'px';
   const dg=Object.values(S.ans).filter(a=>a.img),kb=dg.reduce((a,x)=>a+x.img.kb,0);
-  m.innerHTML=`<p>Your data lives in this browser. Export a backup now and then, and import it on another device.${dg.length?` Diagrams: ${dg.length} (${kb>1024?(kb/1024).toFixed(1)+' MB':kb+' KB'}).`:''}</p>
+  const sig=SYNC.active(),dgt=dg.length?` Diagrams: ${dg.length} (${kb>1024?(kb/1024).toFixed(1)+' MB':kb+' KB'}).`:'';
+  m.innerHTML=`<p>${sig?`Saved to your account (${esc(SYNC.email())}) and kept in sync across devices.`:SYNC.on?'Not signed in: your data is only in this browser. Sign in to save it to your account.':'Your data lives in this browser. Export a backup now and then, and import it on another device.'}${dgt}</p>
+    ${SYNC.on&&!sig?'<button data-m="in">Sign in…</button>':''}
     <button data-m="exp">Export backup (.json)</button><button data-m="imp">Import backup…</button>
-    ${hasData()?'':'<button data-m="demo">Load demo data</button>'}<button data-m="wipe" style="color:var(--danger)">Erase all data…</button>`;
+    ${hasData()||sig?'':'<button data-m="demo">Load demo data</button>'}<button data-m="wipe" style="color:var(--danger)">Erase all data…</button>
+    ${sig?'<button data-m="out">Sign out</button>':''}`;
   document.body.appendChild(m);
   m.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;m.remove();const k=b.dataset.m;
     if(k==='exp')(async()=>{const images={};for(const[id,a]of Object.entries(S.ans))if(a.img){const b=await imgGet(id);if(b)images[id]=await b2d(b)}
       saveFile(`upsc-tracker-backup-${today()}.json`,new Blob([JSON.stringify({...S,images})],{type:'application/json'}))})();
     if(k==='imp')$('#importFile').click();
     if(k==='demo'){S=demo();save();render();toast('Demo data loaded')}
-    if(k==='wipe')ask('Erase every log, test and answer in this browser? This cannot be undone.',()=>{S=blank();imgClear();save();render();toast('All data erased')},'Erase');});
+    if(k==='in')SYNC.signIn();
+    if(k==='out')SYNC.signOut();
+    if(k==='wipe')ask(SYNC.active()?'Erase every log, test, answer and diagram from your account, on every device? This cannot be undone.':'Erase every log, test and answer in this browser? This cannot be undone.',()=>{S=blank();imgClear();save();SYNC.recheck();render();toast('All data erased')},'Erase');});
   setTimeout(()=>document.addEventListener('click',function h(e){if(!m.contains(e.target)&&e.target!==$('#dataBtn')){m.remove();document.removeEventListener('click',h)}}),0);
 }
 $('#dataBtn').addEventListener('click',menu);
 $('#importFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const o=JSON.parse(await f.text());if(!o||!o.log||!o.tests)throw 0;ask('Replace the data in this browser with this backup?',async()=>{S=norm(o);await imgClear();for(const[id,d]of Object.entries(o.images||{})){try{await imgPut(id,d2b(d))}catch(x){}}save();render();toast('Backup imported')},'Import')}
+  try{const o=JSON.parse(await f.text());if(!o||!o.log||!o.tests)throw 0;ask(SYNC.active()?'Replace the data in your account with this backup? Every device will show the backup.':'Replace the data in this browser with this backup?',async()=>{S=norm(o);await imgClear();for(const[id,d]of Object.entries(o.images||{})){try{await imgPut(id,d2b(d),S.ans[id]&&S.ans[id].img&&S.ans[id].img.v)}catch(x){}}save();SYNC.recheck();render();toast('Backup imported')},'Import')}
   catch(x){toast('That file is not a tracker backup')}});
 
 function demo(){const s=blank();s.demo=true;const t=new Date();let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -1027,6 +1049,145 @@ function demo(){const s=blank();s.demo=true;const t=new Date();let seed=7;const 
 function demoBar(){$('#demoBar').innerHTML=S.demo?`<div class="demo"><span>You are looking at demo data. It is not yours.</span><button class="btn sm" id="clrDemo">Remove demo data</button></div>`:'';
   const b=$('#clrDemo');if(b)b.addEventListener('click',()=>ask('Remove the demo data? Anything you added while it was loaded is removed too.',()=>{S=blank();imgClear();save();render();toast('Demo data removed')},'Remove'))}
 
+/* =====================================================
+   Cloud sync (Supabase): one database row per account holding the
+   whole tracker, plus diagram files in private storage. The browser
+   keeps a full copy, so the site works offline and syncs when back.
+   ===================================================== */
+SYNC=(()=>{
+  const URL_='',KEY_='',T='tracker_state',B='diagrams';
+  const ON=/^https:\/\/[^/]+$/.test(URL_)&&KEY_.length>20;
+  let sb=null,user=null,meta=null,base=null,ready=false,busy=false,again=false,deferred=false,cleaned=false,seq=0,tmr=null,lastOk=0,loops=false;
+  const canon=x=>Array.isArray(x)?'['+x.map(canon).join(',')+']':isObj(x)?'{'+Object.keys(x).sort().filter(k=>x[k]!==undefined).map(k=>JSON.stringify(k)+':'+canon(x[k])).join(',')+'}':JSON.stringify(x===undefined?null:x);
+  const eq=(a,b)=>a===b||(a!==undefined&&b!==undefined&&canon(a)===canon(b));
+  const clone=x=>JSON.parse(JSON.stringify(x));
+  const idArr=a=>Array.isArray(a)&&a.every(x=>isObj(x)&&typeof x.id==='string');
+  /* three-way merge: keep every change made on either side since the last sync; if both changed the same field, this device wins */
+  function merge3(b,l,r){
+    if(eq(l,r))return l;if(eq(l,b))return r;if(eq(r,b))return l;
+    if(idArr(l)&&idArr(r)&&(b===undefined||idArr(b))){
+      const m=a=>new Map((a||[]).map(x=>[x.id,x])),bm=m(b),lm=m(l),rm=m(r),out=[];
+      for(const id of [...new Set([...rm.keys(),...lm.keys()])]){const v=merge3(bm.get(id),lm.get(id),rm.get(id));if(v!==undefined)out.push(v)}
+      return out}
+    if(isObj(l)&&isObj(r)){const bo=isObj(b)?b:{},out={};
+      for(const k of new Set([...Object.keys(r),...Object.keys(l)])){const v=merge3(bo[k],l[k],r[k]);if(v!==undefined)out[k]=v}
+      return out}
+    return l}
+  const fpath=(id,v)=>`${user.id}/${String(id).replace(/[^A-Za-z0-9_-]/g,'_')}-${v}.jpg`;
+  const modalOpen=()=>!!document.querySelector('#modal .md');
+  const netErr=e=>!navigator.onLine||/fetch|network|load failed|timeout/i.test(String(e&&(e.message||e)));
+
+  function show(st){const el=$('#saved'),t=new Date(lastOk||Date.now());
+    const txt={synced:`Synced ${pad(t.getHours())}:${pad(t.getMinutes())}`,syncing:'Syncing…',pending:'Saving…',offline:'Offline · saved here',error:'Sync paused',signedout:'Not signed in',connecting:'Connecting…'}[st];
+    if(txt)el.textContent=txt;el.title=st==='offline'?'Changes are kept in this browser and will sync when you are back online':st==='error'?'Could not reach your account. Retrying shortly.':'';
+    $('#authBtn').hidden=!(ON&&!user)}
+  async function putMeta(){await kvSet('meta',meta)}
+  async function committed(rev,data){meta.rev=rev;meta.fresh=false;base=clone(data);await kvSet('base',base);await putMeta()}
+  function apply(next){S=next;saveLocal();render()}
+
+  /* give diagrams made before sync a version so they can be uploaded */
+  async function ensureVersions(){let ch=false;
+    for(const[id,a]of Object.entries(S.ans)){if(!a.img||a.img.v)continue;const b=await imgLocal(id);if(!b)continue;a.img.v=uid();await kvSet('lv:'+id,a.img.v);ch=true}
+    if(ch)save()}
+
+  async function sync(){
+    if(!ready||!user)return;if(busy){again=true;return}busy=true;show('syncing');
+    try{
+      for(let i=0;i<5;i++){
+        const{data:head,error:e1}=await sb.from(T).select('rev').eq('user_id',user.id).maybeSingle().retry(false);if(e1)throw e1;
+        if(!head){                                   /* first device: create the row */
+          const snap=clone(S),at=seq;
+          const{error:e2}=await sb.from(T).insert({user_id:user.id,data:snap,rev:1});
+          if(e2){if(e2.code==='23505')continue;throw e2}
+          await committed(1,snap);meta.dirty=seq!==at;await putMeta();break}
+        if(head.rev!==meta.rev||meta.fresh){         /* the account moved on: bring it in */
+          if(modalOpen()){deferred=true;break}
+          const{data:row,error:e3}=await sb.from(T).select('data,rev').eq('user_id',user.id).maybeSingle().retry(false);if(e3)throw e3;if(!row)continue;
+          const remote=norm(row.data);
+          if(meta.dirty||meta.fresh){const merged=norm(merge3(meta.fresh?undefined:base,S,remote));apply(merged);
+            await committed(row.rev,remote);meta.dirty=!eq(merged,remote);await putMeta()}
+          else{apply(remote);await committed(row.rev,remote)}
+        }
+        if(!meta.dirty)break;
+        const snap=clone(S),at=seq;                  /* push, only if nobody else wrote since our last read */
+        const{data:up,error:e4}=await sb.from(T).update({data:snap,rev:meta.rev+1,updated_at:new Date().toISOString()}).eq('user_id',user.id).eq('rev',meta.rev).select('rev');
+        if(e4)throw e4;if(!up||!up.length)continue;
+        await committed(meta.rev+1,snap);meta.dirty=seq!==at;await putMeta();if(!meta.dirty)break}
+      await pushImages();if(!meta.dirty)await cleanup();
+      lastOk=Date.now();show(meta.dirty?'pending':'synced');if(meta.dirty&&!deferred)schedule(1500)}
+    catch(e){console.warn('sync',e);show(netErr(e)?'offline':'error');schedule(netErr(e)?20000:15000)}
+    finally{busy=false;if(again){again=false;schedule(200)}}}
+  function schedule(ms){clearTimeout(tmr);tmr=setTimeout(sync,ms)}
+
+  async function pushImages(){const up=(await kvGet('up'))||{};
+    for(const[id,a]of Object.entries(S.ans)){if(!a.img||!a.img.v)continue;const p=fpath(id,a.img.v);if(up[p])continue;
+      if((await kvGet('lv:'+id))!==a.img.v)continue;const b=await imgLocal(id);if(!b)continue;
+      const{error}=await sb.storage.from(B).upload(p,b,{upsert:true,contentType:'image/jpeg',cacheControl:'31536000'});if(error)throw error;
+      up[p]=1;await kvSet('up',up)}}
+  /* once per visit: delete cloud files no answer points to any more (older than an hour, so another device's fresh upload is safe) */
+  async function cleanup(){if(cleaned)return;cleaned=true;
+    try{const keep=new Set(Object.entries(S.ans).filter(([,a])=>a.img&&a.img.v).map(([id,a])=>fpath(id,a.img.v)));const dead=[];
+      for(let off=0;;off+=100){const{data,error}=await sb.storage.from(B).list(user.id,{limit:100,offset:off});if(error||!data)return;
+        for(const f of data){const p=user.id+'/'+f.name,age=Date.now()-Date.parse(f.created_at||f.updated_at||0);if(f.id&&!keep.has(p)&&age>36e5)dead.push(p)}
+        if(data.length<100)break}
+      if(!dead.length)return;const up=(await kvGet('up'))||{};
+      for(let i=0;i<dead.length;i+=100){const part=dead.slice(i,i+100);const{error}=await sb.storage.from(B).remove(part);if(!error)part.forEach(p=>delete up[p])}
+      await kvSet('up',up)}catch(e){}}
+  async function fetchImg(id,v){if(!user||!sb)return null;
+    try{const{data,error}=await sb.storage.from(B).download(fpath(id,v));if(error||!data)return null;const up=(await kvGet('up'))||{};up[fpath(id,v)]=1;kvSet('up',up);return data}catch(e){return null}}
+
+  async function start(){
+    meta=(await kvGet('meta'))||null;
+    if(!meta||meta.uid!==user.id){                 /* first sign-in on this device */
+      await kvDel('base');base=undefined;
+      const keepLocal=hasData()&&!S.demo;if(!keepLocal){S=blank();saveLocal();render()}
+      meta={uid:user.id,rev:0,dirty:keepLocal,fresh:true};await putMeta()}
+    else base=await kvGet('base');
+    ready=true;cleaned=false;await ensureVersions();await sync();
+    if(!loops){loops=true;
+      setInterval(()=>{if(document.visibilityState==='visible'&&!busy)sync()},60000);
+      setInterval(()=>{if(deferred&&!modalOpen()&&!busy){deferred=false;sync()}},3000);
+      document.addEventListener('visibilitychange',()=>{if(ready&&user)sync()});
+      addEventListener('online',()=>{if(ready&&user)sync()})}}
+
+  async function init(){
+    if(!ON)return;show('connecting');
+    try{await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js');
+      sb=window.supabase.createClient(URL_,KEY_,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'upsc-tracker-auth'}})}
+    catch(e){show('offline');$('#authBtn').hidden=false;return}
+    let sess=null;try{sess=(await sb.auth.getSession()).data.session}catch(e){}
+    if(sess&&sess.user){user=sess.user;show('syncing');await start()}
+    else{show('signedout');try{if(!sessionStorage.getItem('upsc-signin-later'))signIn()}catch(e){signIn()}}}
+
+  function signIn(){
+    if(!sb){toast('Cannot reach the sync service. Check your connection and reload.');return}
+    const md=openModal(`<div class="mh"><h3>Sign in</h3><button class="x" data-close aria-label="Close">×</button></div>
+      <p class="sub" style="margin:0 0 12px">Your logs, answers and diagrams are saved to your account, so they open on any device.</p>
+      <form class="fm" id="sf"><label>Email<input type="email" name="email" autocomplete="username" required autofocus></label>
+      <label>Password<input type="password" name="pw" autocomplete="current-password" required></label>
+      <div class="err" data-serr></div>
+      <div class="mf"><button type="button" class="btn" data-close>Not now</button><button class="btn pri" data-sgo>Sign in</button></div></form>`);
+    onClose=()=>{try{sessionStorage.setItem('upsc-signin-later','1')}catch(e){}return true};
+    md.querySelector('#sf').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,btn=f.querySelector('[data-sgo]'),er=f.querySelector('[data-serr]');
+      btn.disabled=true;btn.textContent='Signing in…';er.textContent='';
+      try{const{data,error}=await sb.auth.signInWithPassword({email:f.email.value.trim(),password:f.pw.value});if(error)throw error;
+        user=data.user;onClose=null;closeModal(true);toast('Signed in');await start()}
+      catch(x){er.textContent=/invalid login/i.test(x.message||'')?'Wrong email or password.':netErr(x)?'Cannot reach the server. Check your connection.':(x.message||'Could not sign in.');
+        btn.disabled=false;btn.textContent='Sign in'}})}
+
+  async function signOut(){
+    const go=async()=>{try{await sb.auth.signOut()}catch(e){}
+      user=null;ready=false;meta=null;base=null;clearTimeout(tmr);await kvClear();await imgClear();S=blank();saveLocal();render();show('signedout');toast('Signed out')};
+    if(meta&&meta.dirty){await sync()}
+    if(meta&&meta.dirty)ask('Some changes have not reached your account yet (you may be offline). Sign out anyway and lose them?',go,'Sign out');
+    else ask('Sign out? Your data stays in your account and is removed from this browser.',go,'Sign out')}
+
+  $('#authBtn').addEventListener('click',()=>signIn());
+  return{on:ON,active:()=>ON&&!!user&&ready,email:()=>user&&user.email,
+    touch(){if(!meta)return;seq++;meta.dirty=true;putMeta();show('pending');schedule(1200)},
+    recheck(){cleaned=false;ensureVersions()},fetchImg,signIn,signOut,init,merge3,_state:()=>({meta,base,user:!!user,ready})}
+})();
+
 /* ---------- keep tabs in sync, roll over at midnight ---------- */
 addEventListener('storage',e=>{if(e.key!==KEY)return;S=load();LC=null;TCc=null;render();if(!document.querySelector('#modal .md'))return;
   const tf=document.querySelector('#modal #ef,#modal #tf');if(tf){closeModal(true);toast('Updated from another tab')}});
@@ -1039,6 +1200,7 @@ setInterval(()=>{const t=today();if(t===lastDay)return;const old=lastDay;lastDay
 function render(){demoBar();if(U.tab==='prelims')return;if(U.tab==='pyqs')renderPyq();else if(U.tab==='time')renderTime();else renderTrack('mains')}
 bindTrack('mains');bindPyq();bindTime();
 setTab(location.hash.slice(1)||'progress');
+SYNC.init();
 }
 </script>
 </body>

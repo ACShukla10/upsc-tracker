@@ -1,18 +1,49 @@
 #!/usr/bin/env python3
-"""Build index.html by embedding src/bank.json into src/template.html.
+"""Build index.html from src/template.html.
+
+- embeds src/bank.json (the PYQ bank)
+- fills in the Supabase project URL and publishable key from src/config.json
+  (both are public by design; your data is protected by the row-level
+  security rules in supabase/schema.sql). Without a config the site runs
+  in browser-only mode.
 
 Usage: python3 scripts/build.py
 """
+import base64
 import json
 import pathlib
 
 root = pathlib.Path(__file__).resolve().parent.parent
 template = (root / "src" / "template.html").read_text(encoding="utf-8")
 bank = json.loads((root / "src" / "bank.json").read_text(encoding="utf-8"))
+cfg_path = root / "src" / "config.json"
+cfg = json.loads(cfg_path.read_text(encoding="utf-8")) if cfg_path.exists() else {}
 
-if template.count("__BANK__") != 1:
-    raise SystemExit("template.html must contain exactly one __BANK__ placeholder")
+for ph in ("__BANK__", "__SB_URL__", "__SB_KEY__"):
+    if template.count(ph) != 1:
+        raise SystemExit(f"template.html must contain exactly one {ph}")
+
+url = str(cfg.get("supabaseUrl", "")).strip().rstrip("/")
+key = str(cfg.get("supabasePublishableKey", "")).strip()
+def is_secret(k):
+    if k.startswith("sb_secret_"):
+        return True
+    parts = k.split(".")
+    if len(parts) == 3:  # legacy JWT keys: refuse the service_role one
+        try:
+            pad = "=" * (-len(parts[1]) % 4)
+            return json.loads(base64.urlsafe_b64decode(parts[1] + pad)).get("role") == "service_role"
+        except Exception:
+            return False
+    return False
+
+if is_secret(key):
+    raise SystemExit("That is a secret key. Use the publishable (anon) key only.")
+for v in (url, key):
+    if any(c in v for c in "'\"\\<>\n"):
+        raise SystemExit("config.json values contain invalid characters")
 
 bank_json = json.dumps(bank, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-(root / "index.html").write_text(template.replace("__BANK__", bank_json), encoding="utf-8")
-print("Built index.html")
+out = template.replace("__SB_URL__", url).replace("__SB_KEY__", key).replace("__BANK__", bank_json)
+(root / "index.html").write_text(out, encoding="utf-8")
+print("Built index.html" + (" (sync on)" if url and key else " (browser-only)"))
