@@ -1055,7 +1055,7 @@ function demoBar(){$('#demoBar').innerHTML=S.demo?`<div class="demo"><span>You a
    keeps a full copy, so the site works offline and syncs when back.
    ===================================================== */
 SYNC=(()=>{
-  const URL_='',KEY_='',T='tracker_state',B='diagrams';
+  const URL_='https://bqyufpshjvlvffvgdkfx.supabase.co',KEY_='sb_publishable_IbN0qz3mR8NgRD0_NqdVBQ_gkNuQncv',T='tracker_state',B='diagrams';
   const ON=/^https:\/\/[^/]+$/.test(URL_)&&KEY_.length>20;
   let sb=null,user=null,meta=null,base=null,ready=false,busy=false,again=false,deferred=false,cleaned=false,seq=0,tmr=null,lastOk=0,loops=false;
   const canon=x=>Array.isArray(x)?'['+x.map(canon).join(',')+']':isObj(x)?'{'+Object.keys(x).sort().filter(k=>x[k]!==undefined).map(k=>JSON.stringify(k)+':'+canon(x[k])).join(',')+'}':JSON.stringify(x===undefined?null:x);
