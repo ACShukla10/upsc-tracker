@@ -111,6 +111,29 @@ textarea{width:100%;resize:vertical;line-height:1.55}
 .prw{display:grid;grid-template-columns:110px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:14px}
 .prw .tr{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}.prw .tr i{display:block;height:100%;border-radius:5px}
 .prw .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}.prw .n b{color:var(--ink)}
+:root{--rgreat:#216e39;--rgood:#40c463;--ravg:#d4a72c;--rbad:#d1574e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--rgreat:#39d353;--rgood:#26a641;--ravg:#c9a23a;--rbad:#e5534b}}
+:root[data-theme=dark]{--rgreat:#39d353;--rgood:#26a641;--ravg:#c9a23a;--rbad:#e5534b}
+.rg{background:var(--rgreat)}.rgo{background:var(--rgood)}.ra{background:var(--ravg)}.rb{background:var(--rbad)}
+.rs{background:repeating-linear-gradient(135deg,var(--h0) 0 3px,var(--line2) 3px 4px)}
+.gl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;margin-top:6px}
+.gprs{display:grid;gap:12px}
+.gpr{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;align-items:center;font-size:14px}
+.gpr .tr{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}.gpr .tr i{display:block;height:100%;border-radius:5px;background:var(--acc)}
+.gpr .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap;min-width:128px}.gpr .n b{color:var(--ink);font-weight:600}
+.gscore{display:flex;flex-direction:column;align-items:flex-end;gap:8px;min-width:120px}
+.gscore b{font:600 clamp(28px,4vw,34px)/1 Inter,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.rate{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:500;white-space:nowrap}
+.rate i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.gnone{color:var(--mute);font-size:14px;padding:6px 0 2px}
+.gsep{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
+.gstrip{display:grid;grid-template-columns:repeat(30,minmax(0,16px));gap:4px}
+.gstrip .c{width:auto;height:auto;aspect-ratio:1;border:0;padding:0}
+.gfr{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}
+.ghm{display:flex;align-items:center;gap:6px}.ghm input{width:100%;min-width:0;text-align:right}.ghm em{font-style:normal;color:var(--mute);font-size:14px}
+@media(max-width:600px){.gl{grid-template-columns:minmax(0,1fr);gap:16px}.gscore{flex-direction:row;align-items:center;justify-content:space-between}
+  .gpr{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}.gpr .tr{grid-column:1/-1;grid-row:2}.gpr .n{min-width:0}
+  .gstrip{grid-template-columns:repeat(15,minmax(0,1fr));max-width:330px}}
 .fig{position:relative;height:270px;min-width:100%}.fig svg{position:absolute;inset:0;width:100%;height:100%}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
 .chip{background:var(--soft);border-radius:999px;padding:5px 12px;font-size:13px;white-space:nowrap}
@@ -330,7 +353,7 @@ const SECS=Object.fromEntries(Object.entries(BANK).map(([p,b])=>[p,b.s]));
 /* ---------- state ---------- */
 const KEY='upsc-tracker-v1',UKEY='upsc-tracker-ui-v1';
 let canStore=true;
-const blank=()=>({v:1,log:{prelims:{},mains:{}},tests:{prelims:[],mains:[]},ans:{},custom:[],time:{entries:[],timer:null},demo:false});
+const blank=()=>({v:1,log:{prelims:{},mains:{}},tests:{prelims:[],mains:[]},ans:{},custom:[],time:{entries:[],timer:null},goals:{},demo:false});
 const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const DAYRE=/^\d{4}-\d{2}-\d{2}$/;
 function normLog(l){const out={};if(!isObj(l))return out;for(const[k,d]of Object.entries(l)){if(!DAYRE.test(k)||!isObj(d))continue;const r={};for(const[p,v]of Object.entries(d)){const n=Math.round(num(v));if(n>0)r[String(p)]=n}if(Object.keys(r).length)out[k]=r}return out}
@@ -339,13 +362,15 @@ function normAns(a){const out={};if(!isObj(a))return out;const keys=['i','b','c'
     if(typeof x.at==='string')r.at=x.at;if(typeof x.doneOn==='string'&&DAYRE.test(x.doneOn))r.doneOn=x.doneOn;
     if(isObj(x.img)&&num(x.img.w)>0&&num(x.img.h)>0){r.img={w:num(x.img.w),h:num(x.img.h),kb:Math.max(1,Math.round(num(x.img.kb)))};if(typeof x.img.v==='string'&&/^[a-z0-9]{4,24}$/.test(x.img.v))r.img.v=x.img.v}
     if(Object.keys(r).length)out[String(id)]=r}return out}
+function normGoals(g){const out={};if(!isObj(g))return out;for(const[k,x]of Object.entries(g)){if(!DAYRE.test(k)||!isObj(x))continue;
+  if(x.skip){out[k]={skip:1};continue}const m=Math.min(1440,Math.max(0,Math.round(num(x.min)))),a=Math.min(200,Math.max(0,Math.round(num(x.ans))));if(m||a)out[k]={min:m,ans:a}}return out}
 function norm(o){const b=blank();if(!isObj(o))return b;
   const tests=a=>Array.isArray(a)?a.filter(isObj).map(t=>({id:String(t.id||uid()),name:String(t.name||'Test'),paper:String(t.paper||''),date:DAYRE.test(t.date)?t.date:today(),marks:num(t.marks),outOf:num(t.outOf)>0?num(t.outOf):250})):[];
   const custom=Array.isArray(o.custom)?o.custom.filter(c=>isObj(c)&&c.q).map(c=>({id:String(c.id||'c-'+uid()),paper:String(c.paper||'gs1'),year:Math.round(num(c.year))||new Date().getFullYear(),marks:num(c.marks),q:String(c.q),topic:String(c.topic||''),case:!!c.case})):[];
   const entries=Array.isArray(o.time?.entries)?o.time.entries.filter(e=>isObj(e)&&num(e.end)>num(e.start)&&num(e.start)>0).map(e=>({id:String(e.id||uid()),subj:String(e.subj||'others'),start:num(e.start),end:num(e.end),note:String(e.note||'')})):[];
   const tm=o.time?.timer,timer=isObj(tm)&&num(tm.start)>0?{subj:String(tm.subj||'others'),start:num(tm.start),note:String(tm.note||'')}:null;
   return{v:1,log:{prelims:normLog(o.log?.prelims),mains:normLog(o.log?.mains)},tests:{prelims:tests(o.tests?.prelims),mains:tests(o.tests?.mains)},
-    ans:normAns(o.ans),custom,time:{entries,timer},demo:!!o.demo}}
+    ans:normAns(o.ans),custom,time:{entries,timer},goals:normGoals(o.goals),demo:!!o.demo}}
 function load(){try{const r=localStorage.getItem(KEY);return r?norm(JSON.parse(r)):blank()}catch(e){canStore=false;return blank()}}
 let S=load();
 let U={tab:'progress',lastMain:'progress',time:{view:'year',anchor:today(),date:today(),gf:'all',hf:'all',pie:'subj',per:'7',last:'polity'},mains:{gp:'all',hp:'all',tp:'all',view:'year',anchor:today(),date:today()},pyq:{paper:'gs1',year:'all',status:'all',sec:'all',search:''}};
@@ -881,6 +906,7 @@ function renderTime(){const el=$('#v-time'),u=U.time,tt=ttally(),t=new Date(),tk
   let cur=0,d=new Date();if(tv(ymd(d),gf)<1)d=addD(d,-1);while(tv(ymd(d),gf)>=1){cur++;d=addD(d,-1)}
   el.innerHTML=`
   <div class="bar"><h2>Time studied</h2></div>
+  <section class="card" data-goal></section>
   <div class="g2"><section class="card tmr" data-timer>${timerHTML()}</section>
     <section class="card"><div class="hd"><h3>At a glance</h3>${fsel('tgf',gf)}</div><div class="stats">
       <div class="st"><b>${fmtDur(tv(tk,gf))}</b><span>Today</span></div>
@@ -896,7 +922,7 @@ function renderTime(){const el=$('#v-time'),u=U.time,tt=ttally(),t=new Date(),tk
     <div class="nav" style="margin-bottom:10px"><button class="btn sm" data-act="taprev" aria-label="Earlier">‹</button><strong data-trange></strong><button class="btn sm" data-act="tanext" aria-label="Later">›</button><button class="btn sm ghost" data-act="tatoday">Today</button></div>
     <div data-thm></div></section>
   <section class="card"><div class="hd"><h3>By subject</h3><div class="seg" role="group" aria-label="Period">${[['7','7 days'],['30','30 days'],['all','All time']].map(([v,l])=>`<button data-act="tper" data-v="${v}" aria-pressed="${u.per===v}">${l}</button>`).join('')}</div></div><div class="pr" data-tbars></div></section>`;
-  drawPie();drawTHM();drawTBars();}
+  drawGoal();drawPie();drawTHM();drawTBars();}
 
 function drawPie(){const u=U.time,box=$('#v-time [data-pie]'),day=ttally()[u.date]||{};
   const agg={};for(const[sj,v]of Object.entries(day)){const key=u.pie==='paper'?(SUBJ[sj]?SUBJ[sj].group:'oth'):sj;agg[key]=(agg[key]||0)+v}
@@ -975,6 +1001,7 @@ function entryModal(e){const ed=!!e,u=U.time,now=new Date();
   const del=$('#modal [data-edel]');if(del)del.addEventListener('click',()=>ask('Delete this session?',()=>{S.time.entries=S.time.entries.filter(x=>x!==e);save();closeModal(true);renderTime();toast('Session deleted')}));
 }
 
+let gLast=0;
 function bindTime(){const el=$('#v-time'),u=U.time;
   el.addEventListener('submit',e=>{if(!e.target.matches('[data-tstart]'))return;e.preventDefault();const f=new FormData(e.target);
     S.time.timer={subj:f.get('subj'),start:Date.now(),note:String(f.get('note')||'').trim()};u.last=S.time.timer.subj;saveUI();save();renderTime();toast(`Timer started · ${SUBJ[u.last].name}`)});
@@ -982,6 +1009,7 @@ function bindTime(){const el=$('#v-time'),u=U.time;
     if(a==='tgf'||a==='thf'){u[a.slice(1)]=e.target.value;saveUI();renderTime()}
     if(a==='tdate'&&e.target.value){u.date=e.target.value>today()?today():e.target.value;drawPie();drawTHM()}});
   el.addEventListener('click',e=>{
+    const gc=e.target.closest('[data-gd]');if(gc){u.gdate=gc.dataset.gd>=today()?null:gc.dataset.gd;drawGoal();return}
     const c=e.target.closest('[data-d]');if(c&&c.closest('[data-thm]')){u.date=c.dataset.d>today()?today():c.dataset.d;$('#v-time [data-act=tdate]').value=u.date;drawPie();drawTHM();$('#v-time [data-pie]').closest('.card').scrollIntoView({behavior:'smooth',block:'start'});return}
     const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
     if(a==='tstop'){const T=S.time.timer;if(!T)return;const end=Date.now();S.time.timer=null;
@@ -989,6 +1017,8 @@ function bindTime(){const el=$('#v-time'),u=U.time;
       S.time.entries.push({id:uid(),subj:T.subj,start:T.start,end,note:T.note||''});u.date=today();save();renderTime();toast(`Logged ${fmtDur((end-T.start)/60000)} of ${SUBJ[T.subj]?SUBJ[T.subj].name:T.subj}`)}
     if(a==='tdiscard')ask('Discard this running session without logging it?',()=>{S.time.timer=null;save();renderTime();toast('Timer discarded')},'Discard');
     if(a==='tmanual')entryModal();
+    if(a==='gset')goalModal(u.gdate||today());
+    if(a==='gtoday'){u.gdate=null;drawGoal()}
     if(a==='tedit')entryModal(S.time.entries.find(x=>x.id===b.dataset.id));
     if(a==='tpie'){u.pie=b.dataset.v;saveUI();el.querySelectorAll('[data-act=tpie]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===u.pie));drawPie()}
     if(a==='tdprev'){u.date=ymd(addD(pd(u.date),-1));$('#v-time [data-act=tdate]').value=u.date;drawPie()}
@@ -1002,13 +1032,75 @@ function bindTime(){const el=$('#v-time'),u=U.time;
   setInterval(()=>{const T=S.time.timer,base='UPSC Progress Tracker';
     if(!T){if(document.title!==base)document.title=base;return}
     const s3=hms(Date.now()-T.start);document.title=`${s3} · ${SUBJ[T.subj]?SUBJ[T.subj].name:''}`;
-    const c=document.querySelector('#v-time [data-clock]');if(c)c.textContent=s3},1000);
+    const c=document.querySelector('#v-time [data-clock]');if(c)c.textContent=s3;
+    if(Date.now()-gLast>30000){gLast=Date.now();if(S.goals[today()]&&!$('#modal .md'))drawGoal()}},1000);
 }
 
 /* =====================================================
    Data menu: backup, import, demo, erase
    ===================================================== */
-const hasData=()=>Object.keys(S.log.prelims).length+Object.keys(S.log.mains).length+S.tests.prelims.length+S.tests.mains.length+Object.keys(S.ans).length+S.custom.length+S.time.entries.length+(S.time.timer?1:0)>0;
+/* =====================================================
+   Daily goal: asked for the first time the site is opened after 6:00,
+   scored as the average of each goal reached (each capped at 125%).
+   ===================================================== */
+const GOAL_HOUR=6;
+const RATE={great:['Great day','rg'],good:['Good day','rgo'],avg:['Average day','ra'],bad:['Bad day','rb']};
+function gActual(k){let m=tv(k);const T=S.time.timer;
+  if(T&&k===today()){const t0=new Date(new Date().setHours(0,0,0,0)).getTime();m+=Math.max(0,Date.now()-Math.max(T.start,t0))/60000}
+  return{min:m,ans:cnt('mains',k,'all')}}
+function gScore(k){const g=S.goals[k];if(!g||g.skip||(!g.min&&!g.ans))return null;const a=gActual(k),parts=[];
+  if(g.min)parts.push({lbl:'Study time',got:a.min,goal:g.min,f:fmtDur});
+  if(g.ans)parts.push({lbl:'Answers',got:a.ans,goal:g.ans,f:n=>String(Math.round(n))});
+  const p=Math.round(parts.reduce((s,x)=>s+Math.min(x.got/x.goal,1.25),0)/parts.length*100);
+  return{g,parts,p,rate:p>100?'great':p>=90?'good':p>=75?'avg':'bad'}}
+const lastGoal=k=>{const ks=Object.keys(S.goals).filter(d=>d<k&&!S.goals[d].skip).sort();return ks.length?S.goals[ks[ks.length-1]]:null};
+function drawGoal(){const box=$('#v-time [data-goal]');if(!box)return;const u=U.time,tk=today(),k=u.gdate&&u.gdate<=tk?u.gdate:tk,isT=k===tk,g=S.goals[k],sc=gScore(k);
+  const has=g&&!g.skip;
+  let body;
+  if(sc){const[lab,cls]=RATE[sc.rate];
+    body=`<div class="gl"><div class="gprs">${sc.parts.map(x=>{const r=x.got/x.goal;return`<div class="gpr"><span>${x.lbl}</span><div class="tr"><i style="width:${Math.min(100,r*100)}%"></i></div><span class="n"><b>${x.f(x.got)}</b> of ${x.f(x.goal)} · ${Math.round(r*100)}%</span></div>`}).join('')}</div>
+      <div class="gscore"><b>${sc.p}%</b><span class="rate"><i class="${cls}"></i>${isT?'So far: ':''}${lab}</span></div></div>`}
+  else body=`<div class="gnone">${g&&g.skip?'Goal skipped for this day.':isT?'No goal set for today yet.':'No goal was set for this day.'}</div>`;
+  /* last 30 days */
+  const cells=[],cnts={great:0,good:0,avg:0,bad:0};let sum=0,n=0;
+  for(let i=29;i>=0;i--){const d=ymd(addD(new Date(),-i)),s=gScore(d),gg=S.goals[d];
+    if(s&&d!==tk){cnts[s.rate]++;sum+=s.p;n++}
+    const cls=s?RATE[s.rate][1]:gg&&gg.skip?'rs':'';
+    const tip=`${fmt(pd(d))}: ${s?`${s.p}% · ${RATE[s.rate][0]}${d===tk?' so far':''}`:gg&&gg.skip?'skipped':'no goal'}`;
+    cells.push(`<button class="c ${cls}${d===k?' sel':''}" data-gd="${d}" title="${tip}" aria-label="${tip}"></button>`)}
+  const summ=n?`Last 30 days: ${[['great','great'],['good','good'],['avg','average'],['bad','bad']].filter(([r])=>cnts[r]).map(([r,l])=>`${cnts[r]} ${l}`).join(' · ')} · average ${Math.round(sum/n)}%`:'Ratings for each day appear here once you set goals.';
+  box.innerHTML=`<div class="hd"><div><h3>Daily goal</h3><div class="sub">${isT?'Today':fmtY(pd(k))}</div></div>
+      <div class="hdc">${isT?'':'<button class="btn sm ghost" data-act="gtoday">Today</button>'}<button class="btn sm${has||!isT?'':' pri'}" data-act="gset">${has?'Edit goal':'Set goal'}</button></div></div>
+    ${body}
+    <div class="gsep"><div class="sub" style="margin-bottom:8px">${summ}</div><div class="gstrip">${cells.join('')}</div>
+    <div class="keys"><span><i class="rg"></i>Great: over 100%</span><span><i class="rgo"></i>Good: 90–100%</span><span><i class="ra"></i>Average: 75–89%</span><span><i class="rb"></i>Bad: under 75%</span><span><i style="background:var(--h0)"></i>No goal</span></div></div>`}
+function goalModal(k=today(),auto=false){const g=S.goals[k],has=g&&!g.skip,src=has?g:lastGoal(k)||{min:360,ans:6},isT=k===today();
+  const md=openModal(`<div class="mh"><h3>${isT?'Today’s goal':'Goal for '+fmtY(pd(k))}</h3><button class="x" data-close aria-label="Close">×</button></div>
+    ${auto?'<p class="sub" style="margin:0 0 14px">Good morning. Set what you want to get done today. The Timer tab shows how close you get.</p>':''}
+    <form class="fm" id="gf" novalidate><div class="gfr">
+      <label>Study time<span class="ghm"><input type="number" name="h" min="0" max="18" inputmode="numeric" value="${Math.floor(src.min/60)}" aria-label="Hours"><em>h</em><input type="number" name="m" min="0" max="59" inputmode="numeric" value="${src.min%60}" aria-label="Minutes"><em>m</em></span></label>
+      <label>Answers<input type="number" name="a" min="0" max="60" inputmode="numeric" value="${src.ans||0}"></label></div>
+      <div class="sub">Answers include PYQs you complete. Set either to 0 to track only the other.</div>
+      <div class="err" data-gerr></div>
+      <div class="mf">${has?'<button type="button" class="btn dan" data-gclear>Remove goal</button>':isT?'<button type="button" class="btn" data-gskip>Skip today</button>':''}<button class="btn pri">Save goal</button></div></form>`);
+  onClose=()=>{if(auto)try{sessionStorage.setItem('upsc-goal-later-'+k,'1')}catch(e){}return true};
+  const done=msg=>{save();onClose=null;closeModal(true);render();toast(msg)};
+  md.querySelector('[data-gskip]')?.addEventListener('click',()=>{S.goals[k]={skip:1};done('Skipped today’s goal')});
+  md.querySelector('[data-gclear]')?.addEventListener('click',()=>{if(isT)S.goals[k]={skip:1};else delete S.goals[k];done('Goal removed')});
+  md.querySelector('#gf').addEventListener('submit',e=>{e.preventDefault();const f=e.target,er=f.querySelector('[data-gerr]');
+    const v=x=>x.trim()===''?0:Number(x),h=v(f.h.value),m=v(f.m.value),a=v(f.a.value);
+    if(![h,m,a].every(x=>Number.isInteger(x)&&x>=0)){er.textContent='Use whole numbers.';return}
+    if(h>18||m>59){er.textContent='Study time can be at most 18 h, with minutes 0–59.';return}
+    if(a>60){er.textContent='Answers can be at most 60.';return}
+    if(!h&&!m&&!a){er.textContent='Set a study time, a number of answers, or both.';return}
+    S.goals[k]={min:h*60+m,ans:a};done(isT?'Goal set for today':'Goal saved')})}
+function checkGoal(){const k=today();
+  if(new Date().getHours()<GOAL_HOUR||S.goals[k]||document.visibilityState!=='visible'||$('#modal .md')||document.querySelector('body>.ov'))return;
+  if(SYNC&&!SYNC.settled())return;try{if(sessionStorage.getItem('upsc-goal-later-'+k))return}catch(e){}
+  goalModal(k,true)}
+document.addEventListener('visibilitychange',()=>setTimeout(checkGoal,800));
+
+const hasData=()=>Object.keys(S.log.prelims).length+Object.keys(S.log.mains).length+S.tests.prelims.length+S.tests.mains.length+Object.keys(S.ans).length+S.custom.length+S.time.entries.length+(S.time.timer?1:0)+Object.keys(S.goals).length>0;
 function menu(){const old=document.querySelector('.menu');if(old){old.remove();return}
   const r=$('#dataBtn').getBoundingClientRect(),m=document.createElement('div');m.className='menu';
   m.style.top=(r.bottom+8)+'px';m.style.right=Math.max(8,innerWidth-r.right)+'px';
@@ -1045,6 +1137,7 @@ function demo(){const s=blank();s.demo=true;const t=new Date();let seed=7;const 
   const nm=['Sectional 1','Sectional 2','Full length 1','Sectional 3','Full length 2','Full length 3','Mock 4','Mock 5'];
   nm.forEach((n,i)=>{s.tests.mains.push({id:uid(),name:n,paper:MODES.mains.papers[i%7][0],date:ymd(addD(t,-110+i*14)),marks:70+Math.round(rnd()*50),outOf:250})});
   BUILTIN.filter(q=>q.year===2025).slice(0,4).forEach((q,i)=>s.ans[q.id]=i<2?{i:'Sample introduction.',b:'Sample body.',c:'Sample conclusion.'}:{i:'Sample introduction only.'});
+  for(let i=1;i<60;i++){if(rnd()<.15)continue;const k=ymd(addD(t,-i));s.goals[k]=rnd()<.08?{skip:1}:{min:(5+Math.floor(rnd()*4))*60,ans:2+Math.floor(rnd()*4)}}
   return s}
 function demoBar(){$('#demoBar').innerHTML=S.demo?`<div class="demo"><span>You are looking at demo data. It is not yours.</span><button class="btn sm" id="clrDemo">Remove demo data</button></div>`:'';
   const b=$('#clrDemo');if(b)b.addEventListener('click',()=>ask('Remove the demo data? Anything you added while it was loaded is removed too.',()=>{S=blank();imgClear();save();render();toast('Demo data removed')},'Remove'))}
@@ -1057,7 +1150,7 @@ function demoBar(){$('#demoBar').innerHTML=S.demo?`<div class="demo"><span>You a
 SYNC=(()=>{
   const URL_='https://bqyufpshjvlvffvgdkfx.supabase.co',KEY_='sb_publishable_IbN0qz3mR8NgRD0_NqdVBQ_gkNuQncv',T='tracker_state',B='diagrams';
   const ON=/^https:\/\/[^/]+$/.test(URL_)&&KEY_.length>20;
-  let sb=null,user=null,meta=null,base=null,ready=false,busy=false,again=false,deferred=false,cleaned=false,seq=0,tmr=null,lastOk=0,loops=false;
+  let initDone=false,first=false,sb=null,user=null,meta=null,base=null,ready=false,busy=false,again=false,deferred=false,cleaned=false,seq=0,tmr=null,lastOk=0,loops=false;
   const canon=x=>Array.isArray(x)?'['+x.map(canon).join(',')+']':isObj(x)?'{'+Object.keys(x).sort().filter(k=>x[k]!==undefined).map(k=>JSON.stringify(k)+':'+canon(x[k])).join(',')+'}':JSON.stringify(x===undefined?null:x);
   const eq=(a,b)=>a===b||(a!==undefined&&b!==undefined&&canon(a)===canon(b));
   const clone=x=>JSON.parse(JSON.stringify(x));
@@ -1143,7 +1236,7 @@ SYNC=(()=>{
       const keepLocal=hasData()&&!S.demo;if(!keepLocal){S=blank();saveLocal();render()}
       meta={uid:user.id,rev:0,dirty:keepLocal,fresh:true};await putMeta()}
     else base=await kvGet('base');
-    ready=true;cleaned=false;await ensureVersions();await sync();
+    ready=true;cleaned=false;await ensureVersions();await sync();first=true;setTimeout(checkGoal,300);
     if(!loops){loops=true;
       setInterval(()=>{if(document.visibilityState==='visible'&&!busy)sync()},60000);
       setInterval(()=>{if(deferred&&!modalOpen()&&!busy){deferred=false;sync()}},3000);
@@ -1151,11 +1244,12 @@ SYNC=(()=>{
       addEventListener('online',()=>{if(ready&&user)sync()})}}
 
   async function init(){
-    if(!ON)return;show('connecting');
+    if(!ON){initDone=true;return}show('connecting');
     try{await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js');
       sb=window.supabase.createClient(URL_,KEY_,{auth:{persistSession:true,autoRefreshToken:true,storageKey:'upsc-tracker-auth'}})}
-    catch(e){show('offline');$('#authBtn').hidden=false;return}
+    catch(e){initDone=true;show('offline');$('#authBtn').hidden=false;return}
     let sess=null;try{sess=(await sb.auth.getSession()).data.session}catch(e){}
+    initDone=true;
     if(sess&&sess.user){user=sess.user;show('syncing');await start()}
     else{show('signedout');try{if(!sessionStorage.getItem('upsc-signin-later'))signIn()}catch(e){signIn()}}}
 
@@ -1167,7 +1261,7 @@ SYNC=(()=>{
       <label>Password<input type="password" name="pw" autocomplete="current-password" required></label>
       <div class="err" data-serr></div>
       <div class="mf"><button type="button" class="btn" data-close>Not now</button><button class="btn pri" data-sgo>Sign in</button></div></form>`);
-    onClose=()=>{try{sessionStorage.setItem('upsc-signin-later','1')}catch(e){}return true};
+    onClose=()=>{try{sessionStorage.setItem('upsc-signin-later','1')}catch(e){}setTimeout(checkGoal,400);return true};
     md.querySelector('#sf').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,btn=f.querySelector('[data-sgo]'),er=f.querySelector('[data-serr]');
       btn.disabled=true;btn.textContent='Signing in…';er.textContent='';
       try{const{data,error}=await sb.auth.signInWithPassword({email:f.email.value.trim(),password:f.pw.value});if(error)throw error;
@@ -1183,7 +1277,7 @@ SYNC=(()=>{
     else ask('Sign out? Your data stays in your account and is removed from this browser.',go,'Sign out')}
 
   $('#authBtn').addEventListener('click',()=>signIn());
-  return{on:ON,active:()=>ON&&!!user&&ready,email:()=>user&&user.email,
+  return{on:ON,settled:()=>!ON||(initDone&&(!user||first)),active:()=>ON&&!!user&&ready,email:()=>user&&user.email,
     touch(){if(!meta)return;seq++;meta.dirty=true;putMeta();show('pending');schedule(1200)},
     recheck(){cleaned=false;ensureVersions()},fetchImg,signIn,signOut,init,merge3,_state:()=>({meta,base,user:!!user,ready})}
 })();
@@ -1194,13 +1288,16 @@ addEventListener('storage',e=>{if(e.key!==KEY)return;S=load();LC=null;TCc=null;r
 let lastDay=today();
 setInterval(()=>{const t=today();if(t===lastDay)return;const old=lastDay;lastDay=t;
   for(const u of [U.mains,U.time]){if(u.date===old)u.date=t;if(u.anchor===old)u.anchor=t}
+  U.time.gdate=null;
   if(!document.querySelector('#modal .md'))render()},30000);
+setInterval(checkGoal,30000);
 
 /* ---------- boot ---------- */
 function render(){demoBar();if(U.tab==='prelims')return;if(U.tab==='pyqs')renderPyq();else if(U.tab==='time')renderTime();else renderTrack('mains')}
 bindTrack('mains');bindPyq();bindTime();
 setTab(location.hash.slice(1)||'progress');
 SYNC.init();
+setTimeout(checkGoal,600);
 }
 </script>
 </body>
