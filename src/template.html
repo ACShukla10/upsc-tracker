@@ -42,6 +42,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 :root[data-theme=dark]{--sel:#2c2112;--selL:#d08a2a;--okB:#11261a;--okL:#3fae6c;--badB:#2c1616;--badL:#d4625a}
 .pq{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px;transition:border-color .18s,box-shadow .18s}
 .pq:hover{box-shadow:0 1px 2px rgba(16,24,40,.04),0 4px 12px rgba(16,24,40,.06)}
+.yh .yrst{margin-left:auto;font-size:13px;font-weight:500;white-space:nowrap}
+#v-prelims .yh{flex-wrap:wrap;row-gap:4px}#v-prelims .yh small{white-space:nowrap}
+.pcount{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.pcount>span:first-child{flex:1 1 220px}.pcount [data-pall]{margin-left:auto}
+@media(max-width:600px){#v-prelims .yh{font-size:16px}}
 .pq.right{border-left-color:var(--okL)}.pq.wrong{border-left-color:var(--badL)}.pq.dropq{border-left-color:var(--line2)}
 .pq .pn{font-weight:700;color:var(--ink)}
 .pst{font-weight:600;font-size:15px;line-height:1.55;margin:2px 0 6px}
@@ -419,7 +423,8 @@ function normPre(p){const out={};if(!isObj(p))return out;
   for(const[id,x]of Object.entries(p)){if(!/^p\d+-\d+$/.test(id)||!isObj(x))continue;
     const at=Array.isArray(x.at)?x.at.filter(a=>isObj(a)&&/^[abcd]$/.test(a.c)&&num(a.t)>0).map(a=>({id:String(a.id||uid()),t:num(a.t),c:a.c})).sort((a,b)=>a.t-b.t):[];
     const qa=typeof x.qa==='string'?x.qa.slice(0,20000):'',oa=typeof x.oa==='string'?x.oa.slice(0,20000):'';
-    if(at.length||qa||oa)out[id]={at,qa,oa,u:typeof x.u==='string'?x.u:''}}
+    const r=num(x.r)>0?num(x.r):0;
+    if(at.length||qa||oa)out[id]=r?{at,qa,oa,u:typeof x.u==='string'?x.u:'',r}:{at,qa,oa,u:typeof x.u==='string'?x.u:''}}
   return out}
 function norm(o){const b=blank();if(!isObj(o))return b;
   const tests=a=>Array.isArray(a)?a.filter(isObj).map(t=>({id:String(t.id||uid()),name:String(t.name||'Test'),paper:String(t.paper||''),date:DAYRE.test(t.date)?t.date:today(),marks:num(t.marks),outOf:num(t.outOf)>0?num(t.outOf):250})):[];
@@ -931,7 +936,8 @@ function preLoad(){if(PB)return Promise.resolve(PB);
 const PR=id=>S.pre[id]||null;
 const preSubj=q=>PB.chapters[q.c[0]][0];
 const preInSubj=(q,s)=>q.c.some(c=>PB.chapters[c][0]===+s);
-const lastAt=id=>{const p=PR(id);return p&&p.at.length?p.at[p.at.length-1]:null};
+/* the current answer: latest attempt after the last 'try again' reset (older attempts stay in history) */
+const lastAt=id=>{const p=PR(id);if(!p||!p.at.length)return null;const l=p.at[p.at.length-1];return l.t>(p.r||0)?l:null};
 const preState=q=>{const l=lastAt(q.id);if(!l)return'new';if(q.a==='x')return'dropped';return l.c===q.a?'right':'wrong'};
 const preYears=()=>{const ys=[...new Set(PB.q.map(q=>q.y).filter(Boolean))].sort((a,b)=>b-a);if(PB.q.some(q=>!q.y))ys.push('none');return ys};
 const yLabel=y=>y==='none'?'No year':String(y);
@@ -972,6 +978,9 @@ function preCard(q,k,live){
   </article>`}
 
 let preLive=null;   // {id,c}: an attempt in progress (chosen, not yet submitted)
+function preHead(L,s){const n=L.filter(x=>preSubj(x)===s).length,done=L.filter(x=>preSubj(x)===s&&lastAt(x.id)).length;
+  return`${esc(PB.subjects[s])}<small>${n} question${n>1?'s':''}${done?` · ${done} answered`:''}</small>${done?`<button class="lnk yrst" data-act="preset" data-s="${s}">Try this section again</button>`:''}`}
+const preAllBtn=L=>!U.pre.search.trim()&&L.some(q=>lastAt(q.id))?`<button class="btn sm" data-act="preset" data-s="all">Try this ${U.pre.subj==='all'?'year':'section'} again</button>`:'';
 function renderPre(){
   const el=$('#v-prelims');
   if(!PB){el.innerHTML=`<div class="bar"><h2>Prelims PYQs</h2></div><section class="card empty" data-pload>Loading 1,296 questions…</section>`;
@@ -982,7 +991,7 @@ function renderPre(){
   const L=preFiltered(),srch=!!u.search.trim();
   const ystat=y=>{const t=all.filter(q=>y==='none'?!q.y:q.y===y),a=t.filter(q=>lastAt(q.id)).length;return{t:t.length,a}};
   let k=0,lastS=-1,list='';
-  for(const q of L){const s=preSubj(q);if(!srch&&u.subj==='all'&&s!==lastS){lastS=s;const n=L.filter(x=>preSubj(x)===s).length;list+=`<div class="yh">${esc(PB.subjects[s])}<small>${n} question${n>1?'s':''}</small></div>`}
+  for(const q of L){const s=preSubj(q);if(!srch&&u.subj==='all'&&s!==lastS){lastS=s;const n=L.filter(x=>preSubj(x)===s).length;list+=`<div class="yh" data-sec="${s}">${preHead(L,s)}</div>`}
     list+=preCard(q,++k,preLive)}
   el.innerHTML=`
   <div class="bar"><h2>Prelims PYQs</h2>
@@ -996,7 +1005,7 @@ function renderPre(){
     <select data-act="psubj" aria-label="Subject"><option value="all">All subjects</option>${PB.subjects.map((s,i)=>`<option value="${i}" ${String(u.subj)===String(i)?'selected':''}>${esc(s)}</option>`).join('')}</select>
     <div class="seg" role="group" aria-label="Status">${[['all','All'],['new','New'],['right','Right'],['wrong','Wrong']].map(([v,l])=>`<button data-act="pst" data-v="${v}" aria-pressed="${u.status===v}">${l}</button>`).join('')}</div>
   </div>
-  <div class="count">${srch?`Searching all years: ${L.length} match${L.length===1?'':'es'}. Clear the search to go back to ${esc(yLabel(u.year))}.`:`${esc(yLabel(u.year))}${u.subj!=='all'?' · '+esc(PB.subjects[u.subj]):''}: ${L.length} question${L.length===1?'':'s'}. Pick an option, then submit.`}</div>
+  <div class="count pcount"><span>${srch?`Searching all years: ${L.length} match${L.length===1?'':'es'}. Clear the search to go back to ${esc(yLabel(u.year))}.`:`${esc(yLabel(u.year))}${u.subj!=='all'?' · '+esc(PB.subjects[u.subj]):''}: ${L.length} question${L.length===1?'':'s'}. Pick an option, then submit.`}</span><span data-pall>${preAllBtn(L)}</span></div>
   <div data-plist>${list||'<div class="empty">No questions match these filters.</div>'}</div>
   ${!srch?(()=>{const i=years.map(String).indexOf(String(u.year)),newer=years[i-1],older=years[i+1];return`<div class="ystep">${older!==undefined?`<button class="btn" data-act="yr" data-y="${older}">‹ ${yLabel(older)}</button>`:'<span></span>'}${newer!==undefined?`<button class="btn" data-act="yr" data-y="${newer}">${yLabel(newer)} ›</button>`:'<span></span>'}</div>`})():''}
   <div class="foot"><span class="sub">Source: Unacademy, Topic-wise Solved Paper GS I (2013–2025).</span><button class="btn pri" data-act="pexport">Convert into a Word document</button></div>`;
@@ -1008,6 +1017,8 @@ function preRefresh(id){const el=document.querySelector(`#v-prelims .pq[data-id=
   const h=v.querySelector('.sum h3');if(h){h.textContent=`Attempted ${att.length} of ${all.length}`;v.querySelector('.sum strong').textContent=sc.length?Math.round(right/sc.length*100)+'%':'–';
     v.querySelector('.sum .big i').style.width=att.length/all.length*100+'%';
     v.querySelector('.sum .sub').textContent=sc.length?`${right} right and ${sc.length-right} wrong on the latest attempt · accuracy shown on the right`:'Pick a year below and start answering. Your accuracy appears here.'}
+  const L=preFiltered();v.querySelectorAll('[data-plist] .yh[data-sec]').forEach(h=>{h.innerHTML=preHead(L,+h.dataset.sec)});
+  const pa=v.querySelector('[data-pall]');if(pa)pa.innerHTML=preAllBtn(L);
   v.querySelectorAll('.yr').forEach(b=>{const y=b.dataset.y,t=all.filter(q=>y==='none'?!q.y:String(q.y)===y),a=t.filter(q=>lastAt(q.id)).length;b.querySelector('small').textContent=`${a}/${t.length}`;b.querySelector('.mini i').style.width=a/t.length*100+'%'})}
 
 function preAnalysis(id,auto){const q=PBMAP.get(id),p=PR(id)||{};const l=lastAt(id);
@@ -1044,11 +1055,15 @@ function bindPre(){const el=$('#v-prelims'),u=U.pre;
     if(a==='yr'){u.year=b.dataset.y;preLive=null;saveUI();renderPre();const f=el.querySelector('.flt');if(f)f.scrollIntoView({behavior:'smooth',block:'start'});return}
     if(a==='pst'){u.status=b.dataset.v;saveUI();renderPre();return}
     if(a==='pexport'){preExportModal();return}
+    if(a==='preset'){const scope=preFiltered().filter(q=>(b.dataset.s==='all'||preSubj(q)===+b.dataset.s)&&lastAt(q.id));if(!scope.length)return;
+      const lbl=b.dataset.s==='all'?(u.subj==='all'?yLabel(u.year):`${PB.subjects[u.subj]} (${yLabel(u.year)})`):`${PB.subjects[b.dataset.s]} (${yLabel(u.year)})`;
+      ask(`Clear your answers to ${scope.length} question${scope.length>1?'s':''} in ${lbl} so you can attempt them again? Your analysis and attempt history stay.`,()=>{
+        const t=Date.now();for(const q of scope){S.pre[q.id].r=t}preLive=null;save();renderPre();toast(`${scope.length} question${scope.length>1?'s':''} ready to attempt again`)},'Try again');return}
     if(!id)return;
     if(a==='pick'){if(preLive&&preLive.id!==id){const old=preLive.id;preLive=null;preRefresh(old)}preLive={id,c:b.dataset.l};preRefresh(id)}
     if(a==='submit'){if(!preLive||preLive.id!==id)return;const o=S.pre[id]||(S.pre[id]={at:[]});o.at.push({id:uid(),t:Date.now(),c:preLive.c});preLive=null;save();preRefresh(id);
       const q=PBMAP.get(id);toast(q.a==='x'?'Recorded · UPSC dropped this question':o.at[o.at.length-1].c===q.a?'Correct':'Incorrect · answer is ('+q.a+')');
-      setTimeout(()=>preAnalysis(id,true),450)}
+}
     if(a==='again'){preLive={id,c:null};preRefresh(id)}
     if(a==='cancel'){preLive=null;preRefresh(id)}
     if(a==='ana')preAnalysis(id,false);
