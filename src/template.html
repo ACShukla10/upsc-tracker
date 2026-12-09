@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('upsc-theme')==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
 <title>UPSC Progress Tracker</title>
 <meta name="claude:search" content="A personal UPSC preparation tracker with Prelims, Mains (progress and PYQs) and Time tabs (a study timer with daily pie chart and heatmap), including GS 1 to GS 4 and PSIR past questions, GS 4 case studies, and optional answer diagrams. Log daily mains answer writing per paper, record test scores, and see GitHub-style contribution heatmaps and score bar charts. Write structured answers (introduction, body, conclusion) to past mains questions and export them to Word or PDF. Minimal white study-dashboard look.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -35,10 +36,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
 .saved{font-size:13px;color:var(--mute);white-space:nowrap}
 [hidden]{display:none!important}
+@media(max-width:350px){.brand .bt{display:none}}
 .hbt{display:inline-flex;gap:8px;align-items:center}
+.btn.ico{width:36px;padding:0;justify-content:center}.btn.ico svg{width:17px;height:17px;display:block}
 main{max-width:1100px;margin:auto;padding:22px max(4vw,14px) 80px}
 .view{display:none}
-@media(max-width:600px){.top .in{gap:8px;padding-block:8px}.tabs{order:3;width:100%}.tabs button{flex:1}.saved{font-size:12px}.saved .tm{display:none}.top .in:has(#authBtn:not([hidden])) .saved{display:none}}.view.on{display:block}
+@media(max-width:600px){.top .in{gap:8px;padding-block:8px}.tabs{order:3;width:100%}.tabs button{flex:1}.saved{font-size:0;width:9px;height:9px;flex:none;border-radius:50%;background:var(--line2);overflow:hidden}.saved[data-st=synced]{background:var(--acc)}.saved[data-st=syncing],.saved[data-st=pending],.saved[data-st=offline],.saved[data-st=error],.saved[data-st=connecting]{background:var(--ravg)}.top .in:has(#authBtn:not([hidden])) .saved{display:none}.hbt{gap:6px}.hbt .btn.sm,.top #authBtn{padding-inline:10px}.btn.ico{width:34px}.brand{gap:7px}}.view.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
 .card h3{font-size:17px}.sub{color:var(--mute);font-size:13.5px}
 .bar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
@@ -61,15 +64,15 @@ textarea{width:100%;resize:vertical;line-height:1.55}
 .demo{background:var(--grn);border:1px solid var(--grnL);border-radius:12px;padding:10px 14px;margin-bottom:16px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px}
 </style>
 <header class="top"><div class="in">
-  <div class="brand"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i>UPSC Tracker</div>
+  <div class="brand"><i aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></i>UPSC<span class="bt"> Tracker</span></div>
   <nav class="tabs" role="tablist">
     <button role="tab" data-tab="time">Timer</button>
     <button role="tab" data-tab="mains">Mains</button>
     <button role="tab" data-tab="prelims">Prelims</button>
   </nav>
-  <span class="saved" id="saved">Saved in this browser</span>
+  <span class="saved" id="saved" data-st="local" role="status">Saved in this browser</span>
   <button class="btn sm pri" id="authBtn" hidden>Sign in</button>
-  <span class="hbt"><button class="btn sm" id="dataBtn" aria-haspopup="dialog">Data</button><button class="btn sm" id="outBtn" hidden>Sign out</button></span>
+  <span class="hbt"><button class="btn sm ico" id="themeBtn" type="button"></button><button class="btn sm" id="dataBtn" aria-haspopup="dialog">Data</button><button class="btn sm" id="outBtn" hidden>Sign out</button></span>
 </div></header>
 
 <style>
@@ -200,8 +203,7 @@ td.nw{white-space:nowrap}td.act{white-space:nowrap;text-align:right}
 .d24 .tnow{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink)}
 .d24t{position:relative;height:16px;margin-top:5px;font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums}
 .d24t span{position:absolute;transform:translateX(-50%);white-space:nowrap}.d24t span:first-child{transform:none}.d24t span:last-child{transform:translateX(-100%)}
-.dstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
-@media(max-width:560px){.d24t .m{display:none}.dstats{grid-template-columns:repeat(2,minmax(0,1fr))}.dstats .st:last-child{grid-column:1/-1}}
+@media(max-width:560px){.d24t .m{display:none}}
 .ents{display:grid;gap:6px}.ent{display:grid;grid-template-columns:10px 92px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;cursor:pointer;min-height:44px}
 .ent:hover{border-color:var(--mute)}.ent i{width:10px;height:10px;border-radius:50%}.ent .et{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13.5px}.ent .en small{display:block;color:var(--mute);font-size:12.5px}.ent b{font-variant-numeric:tabular-nums}
 @media(max-width:520px){.ent{grid-template-columns:10px minmax(0,1fr) auto}.ent .et{display:none}}
@@ -393,7 +395,7 @@ function saveLocal(){LC=null;TCc=null;try{localStorage.setItem(KEY,JSON.stringif
 function save(){
   const ok=saveLocal();
   if(SYNC&&SYNC.active()){SYNC.touch();return}
-  if(ok){const t=new Date();$('#saved').textContent=`Saved${SYNC&&SYNC.on?' here':''} ${pad(t.getHours())}:${pad(t.getMinutes())}`}
+  if(ok){const t=new Date(),el=$('#saved');el.textContent=`Saved${SYNC&&SYNC.on?' here':''} ${pad(t.getHours())}:${pad(t.getMinutes())}`;el.dataset.st='local';el.setAttribute('aria-label',el.textContent)}
   else $('#saved').textContent='Not saved: browser storage is off';
 }
 if(!canStore)$('#saved').textContent='Browser storage is off: export a backup before leaving';
@@ -961,7 +963,6 @@ function drawDay(){const u=U.time,box=$('#v-time [data-day24]');if(!box)return;
   segs.sort((x,y)=>x.a-y.a);
   let st=0,cur=-Infinity;for(const x of segs){const a=Math.max(x.a,cur);if(x.b>a)st+=x.b-a;cur=Math.max(cur,x.b)}
   const sm=st/6e4,dm=DAY/6e4,em=isT?Math.min(dm,Math.max(1,(now-d0)/6e4)):dm;
-  const first=segs[0].a,last=Math.max(...segs.map(x=>x.b)),longest=Math.max(...segs.map(x=>x.b-x.a))/6e4;
   const pos=t=>(t-d0)/DAY*100,f2=v=>v.toFixed(3);
   const col=sj=>u.pie==='paper'?(GCOL[SUBJ[sj]?SUBJ[sj].group:'oth']||'#888'):(SUBJ[sj]?SUBJ[sj].color:'#888');
   const nm=sj=>SUBJ[sj]?SUBJ[sj].name:sj,hm=t=>t>=d1?'24:00':hhmm(t);
@@ -970,14 +971,10 @@ function drawDay(){const u=U.time,box=$('#v-time [data-day24]');if(!box)return;
     return x.run?`<span class="tb run" style="${sty}" title="${tip}" role="img" aria-label="${tip}"></span>`:`<button class="tb" data-act="tedit" data-id="${esc(x.id)}" style="${sty}" title="${tip}" aria-label="${tip}"></button>`}).join('');
   const np=isT?pos(Math.min(now,d1)):100;
   const ticks=[0,3,6,9,12,15,18,21,24].map(h=>`<span class="${h%6?'m':''}" style="left:${h/24*100}%">${pad(h)}:00</span>`).join('');
-  const pct=Math.round(sm/dm*100),soFar=Math.round(sm/em*100);
   box.innerHTML=`<div class="sub" style="margin:22px 0 8px">Across the 24 hours</div>
     <div class="d24" role="group" aria-label="Study sessions across the day">${isT?`<i class="tfut" style="left:${f2(np)}%"></i>`:''}${blocks}${isT?`<i class="tnow" style="left:${f2(np)}%"></i>`:''}</div>
     <div class="d24t" aria-hidden="true">${ticks}</div>
-    <div class="keys" style="margin-top:6px"><span><i style="background:var(--soft);box-shadow:inset 0 0 0 1px var(--line2)"></i>Not studied ${fmtDur(Math.max(0,em-sm))}</span>${isT&&em<dm?`<span><i class="tfk"></i>Still ahead ${fmtDur(dm-em)}</span>`:''}<span>Colours match the chart above</span></div>
-    <div class="dstats"><div class="st"><b>${pct}%</b><span>of 24 hours${isT&&em<dm?` · ${soFar}% of the day so far`:''}</span></div>
-      <div class="st"><b>${fmtDur(longest)}</b><span>Longest session</span></div>
-      <div class="st"><b>${hhmm(first)}–${last>=d1?'24:00':isT&&T&&last>=now-1000?'now':hhmm(last)}</b><span>Study window, first to last session</span></div></div>`}
+    <div class="keys" style="margin-top:6px"><span><i style="background:var(--soft);box-shadow:inset 0 0 0 1px var(--line2)"></i>Not studied ${fmtDur(Math.max(0,em-sm))}</span>${isT&&em<dm?`<span><i class="tfk"></i>Still ahead ${fmtDur(dm-em)}</span>`:''}<span>Colours match the chart above</span></div>`}
 
 function drawEnts(){drawDay();const u=U.time,box=$('#v-time [data-ents]'),d0=pd(u.date).getTime(),d1=addD(pd(u.date),1).getTime();
   const L=S.time.entries.filter(e=>e.end>d0&&e.start<d1).sort((a,b)=>a.start-b.start);
@@ -1161,6 +1158,14 @@ function menu(){const old=document.querySelector('.menu');if(old){old.remove();r
   setTimeout(()=>document.addEventListener('click',function h(e){if(!m.contains(e.target)&&e.target!==$('#dataBtn')){m.remove();document.removeEventListener('click',h)}}),0);
 }
 $('#dataBtn').addEventListener('click',menu);
+/* light / dark switch: light by default, choice remembered on this device */
+function themeBtn(){const dk=document.documentElement.dataset.theme==='dark',b=$('#themeBtn');
+  b.innerHTML=dk?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>'
+    :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7z"/></svg>';
+  b.setAttribute('aria-label',dk?'Switch to light mode':'Switch to dark mode');b.title=dk?'Light mode':'Dark mode'}
+$('#themeBtn').addEventListener('click',()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;
+  try{localStorage.setItem('upsc-theme',t)}catch(e){}themeBtn();render()});
+themeBtn();
 $('#importFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const o=JSON.parse(await f.text());if(!o||!o.log||!o.tests)throw 0;ask(SYNC.active()?'Replace the data in your account with this backup? Every device will show the backup.':'Replace the data in this browser with this backup?',async()=>{S=norm(o);await imgClear();for(const[id,d]of Object.entries(o.images||{})){try{await imgPut(id,d2b(d),S.ans[id]&&S.ans[id].img&&S.ans[id].img.v)}catch(x){}}save();SYNC.recheck();render();toast('Backup imported')},'Import')}
   catch(x){toast('That file is not a tracker backup')}});
@@ -1210,7 +1215,7 @@ SYNC=(()=>{
 
   function show(st){const el=$('#saved'),t=new Date(lastOk||Date.now());
     const txt={synced:`Synced<span class="tm"> ${pad(t.getHours())}:${pad(t.getMinutes())}</span>`,syncing:'Syncing…',pending:'Saving…',offline:'Offline<span class="tm"> · saved here</span>',error:'Sync paused',signedout:'Not signed in',connecting:'Connecting…'}[st];
-    if(txt)el.innerHTML=txt;el.title=st==='offline'?'Changes are kept in this browser and will sync when you are back online':st==='error'?'Could not reach your account. Retrying shortly.':'';
+    if(txt){el.innerHTML=txt;el.dataset.st=st;el.setAttribute('aria-label',el.textContent)}el.title=st==='offline'?'Changes are kept in this browser and will sync when you are back online':st==='error'?'Could not reach your account. Retrying shortly.':'';
     $('#authBtn').hidden=!(ON&&!user);$('#outBtn').hidden=!(ON&&user)}
   async function putMeta(){await kvSet('meta',meta)}
   async function committed(rev,data){meta.rev=rev;meta.fresh=false;base=clone(data);await kvSet('base',base);await putMeta()}
