@@ -46,4 +46,9 @@ for v in (url, key):
 bank_json = json.dumps(bank, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
 out = template.replace("__SB_URL__", url).replace("__SB_KEY__", key).replace("__BANK__", bank_json)
 (root / "index.html").write_text(out, encoding="utf-8")
+pre = root / "src" / "prelims.json"
+if pre.exists():
+    bankp = json.loads(pre.read_text(encoding="utf-8"))
+    assert len(bankp["q"]) > 1000 and len({q["id"] for q in bankp["q"]}) == len(bankp["q"])
+    (root / "prelims.json").write_text(json.dumps(bankp, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 print("Built index.html" + (" (sync on)" if url and key else " (browser-only)"))

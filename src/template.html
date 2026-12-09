@@ -36,6 +36,42 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
 .saved{font-size:13px;color:var(--mute);white-space:nowrap}
 [hidden]{display:none!important}
+/* ---------- prelims ---------- */
+:root{--sel:#fff3e0;--selL:#f0a33a;--okB:#e9f6ee;--okL:#2f9e5f;--badB:#fdeceb;--badL:#d1574e}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--sel:#2c2112;--selL:#d08a2a;--okB:#11261a;--okL:#3fae6c;--badB:#2c1616;--badL:#d4625a}}
+:root[data-theme=dark]{--sel:#2c2112;--selL:#d08a2a;--okB:#11261a;--okL:#3fae6c;--badB:#2c1616;--badL:#d4625a}
+.pq{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:12px;transition:border-color .18s,box-shadow .18s}
+.pq:hover{box-shadow:0 1px 2px rgba(16,24,40,.04),0 4px 12px rgba(16,24,40,.06)}
+.pq.right{border-left-color:var(--okL)}.pq.wrong{border-left-color:var(--badL)}.pq.dropq{border-left-color:var(--line2)}
+.pq .pn{font-weight:700;color:var(--ink)}
+.pst{font-weight:600;font-size:15px;line-height:1.55;margin:2px 0 6px}
+.pp{margin:4px 0;font-size:14.5px;line-height:1.55}
+.ptw{overflow-x:auto;margin:6px 0}
+.pt{border-collapse:collapse;font-size:14.5px;line-height:1.45;width:auto;margin:0}
+.pt td{padding:3px 22px 3px 0;vertical-align:top;border:0;background:none}
+.pt td:empty{padding:0}
+.pt tr.ph td{border-bottom:1px solid var(--line2);font-weight:600;padding-bottom:5px}
+.pt tr.ph+tr td{padding-top:6px}
+.pos{display:grid;gap:6px;margin:10px 0 4px}
+.po{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;font:inherit;font-size:14.5px;line-height:1.45;color:var(--ink);cursor:pointer;min-height:42px;transition:background .15s,border-color .15s}
+.po b{font-weight:600;color:var(--mute);min-width:24px}
+.po:hover:not(:disabled){border-color:var(--line2);background:var(--soft)}
+.po:disabled{cursor:default}
+.po.sel{background:var(--sel);border-color:var(--selL)}.po.sel b{color:var(--ink)}
+.po.ok{background:var(--okB);border-color:var(--okL)}.po.ok b{color:var(--okL)}
+.po.bad{background:var(--badB);border-color:var(--badL)}.po.bad b{color:var(--badL)}
+.pf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}.pf .sp{flex:1}
+.pr{font-weight:600;font-size:14px}.pr.ok{color:var(--okL)}.pr.bad{color:var(--badL)}
+.pan{display:grid;gap:8px;margin-top:12px;padding:10px 12px;background:var(--soft);border-radius:8px;font-size:14px}
+.pan p{margin:2px 0 0;white-space:pre-wrap;line-height:1.5}
+.pex{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.pex summary{cursor:pointer;font-weight:600;font-size:14px;color:var(--ink);padding:2px 0}
+.pex>div{margin-top:6px;color:var(--ink)}.pex .pp{font-size:14px}
+.pimg{display:block;max-width:min(420px,100%);height:auto;margin:8px 0;border-radius:6px;border:1px solid var(--line)}
+.ht{border-collapse:collapse;width:100%;font-size:14px}.ht th{text-align:left;font-weight:600;color:var(--mute);font-size:12.5px;padding:6px 10px 6px 0;border-bottom:1px solid var(--line)}
+.ht td{padding:7px 10px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}.hok{color:var(--okL);font-weight:600}.hbad{color:var(--badL);font-weight:600}
+@media(max-width:600px){.pq{padding:12px 12px}.po{padding:8px 10px}.pt td{padding-right:8px}}
+
 @media(max-width:350px){.brand .bt{display:none}}
 .hbt{display:inline-flex;gap:8px;align-items:center}
 #outBtn{background:#fff;color:#111827;border-color:#d4d7dd}#outBtn:hover{background:#f1f2f4;border-color:#b9bdc6}
@@ -154,7 +190,7 @@ td.nw{white-space:nowrap}td.act{white-space:nowrap;text-align:right}
 <main>
   <div id="demoBar"></div>
   <div class="subnav" id="subnav" hidden><div class="seg" role="tablist" aria-label="Mains sections"><button role="tab" data-sub="progress">Progress</button><button role="tab" data-sub="pyqs">PYQs</button></div></div>
-  <section class="view" id="v-prelims"><div class="bar"><h2>Prelims</h2></div><section class="card empty"><h3 style="color:var(--ink);margin-bottom:6px">Coming soon</h3>This section will track your Prelims practice and mock tests. We'll build it next.</section></section>
+  <section class="view" id="v-prelims"></section>
   <section class="view" id="v-mains"></section>
   <section class="view" id="v-pyqs"></section>
   <section class="view" id="v-time"></section>
@@ -368,7 +404,7 @@ const SECS=Object.fromEntries(Object.entries(BANK).map(([p,b])=>[p,b.s]));
 /* ---------- state ---------- */
 const KEY='upsc-tracker-v1',UKEY='upsc-tracker-ui-v1';
 let canStore=true;
-const blank=()=>({v:1,log:{prelims:{},mains:{}},tests:{prelims:[],mains:[]},ans:{},custom:[],time:{entries:[],timer:null},goals:{},demo:false});
+const blank=()=>({v:1,log:{prelims:{},mains:{}},tests:{prelims:[],mains:[]},ans:{},custom:[],time:{entries:[],timer:null},goals:{},pre:{},demo:false});
 const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const DAYRE=/^\d{4}-\d{2}-\d{2}$/;
 function normLog(l){const out={};if(!isObj(l))return out;for(const[k,d]of Object.entries(l)){if(!DAYRE.test(k)||!isObj(d))continue;const r={};for(const[p,v]of Object.entries(d)){const n=Math.round(num(v));if(n>0)r[String(p)]=n}if(Object.keys(r).length)out[k]=r}return out}
@@ -379,18 +415,24 @@ function normAns(a){const out={};if(!isObj(a))return out;const keys=['i','b','c'
     if(Object.keys(r).length)out[String(id)]=r}return out}
 function normGoals(g){const out={};if(!isObj(g))return out;for(const[k,x]of Object.entries(g)){if(!DAYRE.test(k)||!isObj(x))continue;
   if(x.skip){out[k]={skip:1};continue}const m=Math.min(1440,Math.max(0,Math.round(num(x.min)))),a=Math.min(200,Math.max(0,Math.round(num(x.ans))));if(m||a)out[k]={min:m,ans:a}}return out}
+function normPre(p){const out={};if(!isObj(p))return out;
+  for(const[id,x]of Object.entries(p)){if(!/^p\d+-\d+$/.test(id)||!isObj(x))continue;
+    const at=Array.isArray(x.at)?x.at.filter(a=>isObj(a)&&/^[abcd]$/.test(a.c)&&num(a.t)>0).map(a=>({id:String(a.id||uid()),t:num(a.t),c:a.c})).sort((a,b)=>a.t-b.t):[];
+    const qa=typeof x.qa==='string'?x.qa.slice(0,20000):'',oa=typeof x.oa==='string'?x.oa.slice(0,20000):'';
+    if(at.length||qa||oa)out[id]={at,qa,oa,u:typeof x.u==='string'?x.u:''}}
+  return out}
 function norm(o){const b=blank();if(!isObj(o))return b;
   const tests=a=>Array.isArray(a)?a.filter(isObj).map(t=>({id:String(t.id||uid()),name:String(t.name||'Test'),paper:String(t.paper||''),date:DAYRE.test(t.date)?t.date:today(),marks:num(t.marks),outOf:num(t.outOf)>0?num(t.outOf):250})):[];
   const custom=Array.isArray(o.custom)?o.custom.filter(c=>isObj(c)&&c.q).map(c=>({id:String(c.id||'c-'+uid()),paper:String(c.paper||'gs1'),year:Math.round(num(c.year))||new Date().getFullYear(),marks:num(c.marks),q:String(c.q),topic:String(c.topic||''),case:!!c.case})):[];
   const entries=Array.isArray(o.time?.entries)?o.time.entries.filter(e=>isObj(e)&&num(e.end)>num(e.start)&&num(e.start)>0).map(e=>({id:String(e.id||uid()),subj:String(e.subj||'others'),start:num(e.start),end:num(e.end),note:String(e.note||'')})):[];
   const tm=o.time?.timer,timer=isObj(tm)&&num(tm.start)>0?{subj:String(tm.subj||'others'),start:num(tm.start),note:String(tm.note||'')}:null;
   return{v:1,log:{prelims:normLog(o.log?.prelims),mains:normLog(o.log?.mains)},tests:{prelims:tests(o.tests?.prelims),mains:tests(o.tests?.mains)},
-    ans:normAns(o.ans),custom,time:{entries,timer},goals:normGoals(o.goals),demo:!!o.demo}}
+    ans:normAns(o.ans),custom,time:{entries,timer},goals:normGoals(o.goals),pre:normPre(o.pre),demo:!!o.demo}}
 function load(){try{const r=localStorage.getItem(KEY);return r?norm(JSON.parse(r)):blank()}catch(e){canStore=false;return blank()}}
 let S=load();
-let U={tab:'progress',lastMain:'progress',time:{view:'year',anchor:today(),date:today(),gf:'all',hf:'all',pie:'subj',per:'7',last:'polity'},mains:{gp:'all',hp:'all',tp:'all',view:'year',anchor:today(),date:today()},pyq:{paper:'gs1',year:'all',status:'all',sec:'all',search:''}};
-try{const u=JSON.parse(localStorage.getItem(UKEY)||'null');if(u){if(u.lastMain==='pyqs')U.lastMain='pyqs';for(const k of ['mains','pyq','time'])Object.assign(U[k],u[k]||{});U.time.anchor=today();U.time.date=today();U.mains.anchor=today();U.mains.date=today();}}catch(e){}
-function saveUI(){try{localStorage.setItem(UKEY,JSON.stringify({lastMain:U.lastMain,mains:{gp:U.mains.gp,hp:U.mains.hp,tp:U.mains.tp,view:U.mains.view},pyq:U.pyq,time:{view:U.time.view,gf:U.time.gf,hf:U.time.hf,pie:U.time.pie,per:U.time.per,last:U.time.last}}))}catch(e){}}
+let U={tab:'progress',lastMain:'progress',time:{view:'year',anchor:today(),date:today(),gf:'all',hf:'all',pie:'subj',per:'7',last:'polity'},mains:{gp:'all',hp:'all',tp:'all',view:'year',anchor:today(),date:today()},pyq:{paper:'gs1',year:'all',status:'all',sec:'all',search:''},pre:{year:'',subj:'all',status:'all',search:'',exOpen:true}};
+try{const u=JSON.parse(localStorage.getItem(UKEY)||'null');if(u){if(u.lastMain==='pyqs')U.lastMain='pyqs';for(const k of ['mains','pyq','time','pre'])Object.assign(U[k],u[k]||{});U.time.anchor=today();U.time.date=today();U.mains.anchor=today();U.mains.date=today();}}catch(e){}
+function saveUI(){try{localStorage.setItem(UKEY,JSON.stringify({lastMain:U.lastMain,mains:{gp:U.mains.gp,hp:U.mains.hp,tp:U.mains.tp,view:U.mains.view},pyq:U.pyq,pre:U.pre,time:{view:U.time.view,gf:U.time.gf,hf:U.time.hf,pie:U.time.pie,per:U.time.per,last:U.time.last}}))}catch(e){}}
 let SYNC=null;
 function saveLocal(){LC=null;TCc=null;try{localStorage.setItem(KEY,JSON.stringify(S));canStore=true;return true}catch(e){canStore=false;return false}}
 function save(){
@@ -876,6 +918,242 @@ function bindPyq(){
 }
 
 /* =====================================================
+   PRELIMS PYQs: attempt, reveal, history, analysis
+   Question bank (1,296 questions, 2013-2025) loads from prelims.json on first open.
+   State: S.pre[id] = {at:[{id,t,c}], qa, oa, u}
+   ===================================================== */
+let PB=null,PBP=null,PBMAP=null;            // bank, loading promise, id -> question
+const PLET='abcd';
+function preLoad(){if(PB)return Promise.resolve(PB);
+  if(!PBP)PBP=fetch('prelims.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+    .then(b=>{PB=b;PBMAP=new Map(b.q.map(q=>[q.id,q]));return b}).catch(e=>{PBP=null;throw e});
+  return PBP}
+const PR=id=>S.pre[id]||null;
+const preSubj=q=>PB.chapters[q.c[0]][0];
+const preInSubj=(q,s)=>q.c.some(c=>PB.chapters[c][0]===+s);
+const lastAt=id=>{const p=PR(id);return p&&p.at.length?p.at[p.at.length-1]:null};
+const preState=q=>{const l=lastAt(q.id);if(!l)return'new';if(q.a==='x')return'dropped';return l.c===q.a?'right':'wrong'};
+const preYears=()=>{const ys=[...new Set(PB.q.map(q=>q.y).filter(Boolean))].sort((a,b)=>b-a);if(PB.q.some(q=>!q.y))ys.push('none');return ys};
+const yLabel=y=>y==='none'?'No year':String(y);
+/* bank text: our own data with only <b>, <sub>, <sup> tags; everything else was escaped at extraction */
+const safeH=s=>String(s||'').replace(/<(?!\/?(b|sub|sup)>)/g,'&lt;');
+function preBlocks(bl,ex){return(bl||[]).map(b=>{
+  if(b[0]==='p')return`<p class="pp" style="margin-left:${Math.min(b[1],3)*14}px">${safeH(b[2])}</p>`;
+  if(b[0]==='t'){const R=b[2],mk=/^(?:<b>)?(?:\d{1,2}|[IVX]{1,4}|\(?[a-z]\))\.?\)?(?:<\/b>)?$/,head=!R[0][0]&&R.length>1&&R.slice(1).every(r=>mk.test(r[0]||''));
+    return`<div class="ptw" style="margin-left:${Math.max(0,Math.min(b[1],3))*14}px"><table class="pt">${R.map((r,i)=>`<tr${head&&i===0?' class="ph"':''}>${r.map(c=>`<td>${safeH(c)}</td>`).join('')}</tr>`).join('')}</table></div>`}
+  if(b[0]==='img'&&ex)return`<img class="pimg" src="${b[1]}" alt="Figure from the explanation" loading="lazy" width="${b[2]}" height="${b[3]}">`;
+  return''}).join('')}
+
+function preFiltered(){const u=U.pre,s=u.search.trim().toLowerCase();
+  return PB.q.filter(q=>(s||(u.year==='none'?!q.y:String(q.y)===String(u.year)))&&(u.subj==='all'||preInSubj(q,u.subj))
+    &&(u.status==='all'||(u.status==='new'?!lastAt(q.id):preState(q)===u.status))
+    &&(!s||(q.q+' '+JSON.stringify(q.b)+' '+q.o.join(' ')).replace(/<[^>]+>/g,'').toLowerCase().includes(s)))
+    .sort((a,b)=>(b.y||0)-(a.y||0)||preSubj(a)-preSubj(b)||a.c[0]-b.c[0]||a.pg-b.pg)}
+
+function preCard(q,k,live){
+  const st=live&&live.id===q.id?live:null,l=lastAt(q.id),p=PR(q.id),n=p?p.at.length:0;
+  const revealed=!st&&!!l,chosen=st?st.c:(l?l.c:null),drop=q.a==='x';
+  const ch=PB.chapters[q.c[0]];
+  const cls=revealed?(drop?'dropq':l.c===q.a?'right':'wrong'):'';
+  const opt=(o,i)=>{const L=PLET[i];let c='';
+    if(revealed){if(!drop&&L===q.a)c='ok';else if(L===chosen)c=drop?'sel':'bad'}else if(L===chosen)c='sel';
+    return`<button class="po ${c}" data-act="pick" data-l="${L}" ${revealed?'disabled':''} aria-pressed="${L===chosen}"><b>(${L})</b><span>${safeH(o)}</span></button>`};
+  const res=revealed?(drop?'<span class="pr">Dropped by UPSC: no official answer</span>':l.c===q.a?'<span class="pr ok">Correct</span>':`<span class="pr bad">Incorrect · answer is (${q.a})</span>`):'';
+  const ana=p&&(p.qa||p.oa);
+  return`<article class="pq ${cls}" data-id="${esc(q.id)}">
+    <div class="qm"><span class="pn">${k}.</span><span>${q.y||'No year'}</span><span>${esc(PB.subjects[ch[0]])} › ${esc(ch[1])}</span>${drop?'<span class="cs">Dropped by UPSC</span>':''}${n?`<span>${n} attempt${n>1?'s':''}</span>`:''}</div>
+    <div class="pst">${safeH(q.q)}</div>${preBlocks(q.b)}
+    <div class="pos">${q.o.map(opt).join('')}</div>
+    <div class="pf">${revealed?`${res}<span class="sp"></span><button class="btn sm" data-act="again">Try again</button><button class="btn sm" data-act="ana">${ana?'Edit analysis':'Add analysis'}</button>`
+      :`<button class="btn sm pri" data-act="submit" ${chosen?'':'disabled'}>Submit</button>${st&&l?'<button class="btn sm ghost" data-act="cancel">Cancel</button>':''}<span class="sp"></span>`}
+      ${n?`<button class="btn sm ghost" data-act="hist" title="Previous attempts">History · ${n}</button>`:''}</div>
+    ${revealed?`${ana?`<div class="pan">${p.qa?`<div><b>Question analysis</b><p>${esc(p.qa)}</p></div>`:''}${p.oa?`<div><b>Option analysis</b><p>${esc(p.oa)}</p></div>`:''}</div>`:''}
+      <details class="pex" ${U.pre.exOpen?'open':''}><summary>Explanation</summary><div>${preBlocks(q.e,true)||'<p class="pp sub">No explanation in the book.</p>'}</div></details>`:''}
+  </article>`}
+
+let preLive=null;   // {id,c}: an attempt in progress (chosen, not yet submitted)
+function renderPre(){
+  const el=$('#v-prelims');
+  if(!PB){el.innerHTML=`<div class="bar"><h2>Prelims PYQs</h2></div><section class="card empty" data-pload>Loading 1,296 questions…</section>`;
+    preLoad().then(()=>{if(U.tab==='prelims')renderPre()}).catch(()=>{const c=el.querySelector('[data-pload]');if(c)c.innerHTML='Could not load the questions. Check your connection, then <button class="lnk" data-act="pretry">try again</button>.'});return}
+  const u=U.pre,years=preYears();
+  if(!years.map(String).includes(String(u.year)))u.year=String(years[0]);
+  const all=PB.q,att=all.filter(q=>lastAt(q.id)),sc=att.filter(q=>q.a!=='x'),right=sc.filter(q=>preState(q)==='right').length;
+  const L=preFiltered(),srch=!!u.search.trim();
+  const ystat=y=>{const t=all.filter(q=>y==='none'?!q.y:q.y===y),a=t.filter(q=>lastAt(q.id)).length;return{t:t.length,a}};
+  let k=0,lastS=-1,list='';
+  for(const q of L){const s=preSubj(q);if(!srch&&u.subj==='all'&&s!==lastS){lastS=s;const n=L.filter(x=>preSubj(x)===s).length;list+=`<div class="yh">${esc(PB.subjects[s])}<small>${n} question${n>1?'s':''}</small></div>`}
+    list+=preCard(q,++k,preLive)}
+  el.innerHTML=`
+  <div class="bar"><h2>Prelims PYQs</h2>
+    <label class="sel">Year <select data-act="pyr" aria-label="Year">${years.map(y=>`<option value="${y}" ${String(u.year)===String(y)?'selected':''}>${yLabel(y)}</option>`).join('')}</select></label></div>
+  <section class="card"><div class="sum"><h3>Attempted ${att.length} of ${all.length}</h3><strong>${sc.length?Math.round(right/sc.length*100)+'%':'–'}</strong>
+    <div class="big" style="grid-column:1/-1"><i style="width:${att.length/all.length*100}%"></i></div>
+    <div class="sub" style="grid-column:1/-1">${sc.length?`${right} right and ${sc.length-right} wrong on the latest attempt · accuracy shown on the right`:'Pick a year below and start answering. Your accuracy appears here.'}</div></div>
+    <div class="yrs">${years.map(y=>{const s=ystat(y);return`<button class="yr" data-act="yr" data-y="${y}" aria-pressed="${String(u.year)===String(y)}"><b>${y==='none'?'–':y}</b><small>${s.a}/${s.t}</small><span class="mini"><i style="width:${s.a/s.t*100}%"></i></span></button>`}).join('')}</div></section>
+  <div class="flt">
+    <input type="text" data-act="psearch" placeholder="Search all years" value="${esc(u.search)}" aria-label="Search questions">
+    <select data-act="psubj" aria-label="Subject"><option value="all">All subjects</option>${PB.subjects.map((s,i)=>`<option value="${i}" ${String(u.subj)===String(i)?'selected':''}>${esc(s)}</option>`).join('')}</select>
+    <div class="seg" role="group" aria-label="Status">${[['all','All'],['new','New'],['right','Right'],['wrong','Wrong']].map(([v,l])=>`<button data-act="pst" data-v="${v}" aria-pressed="${u.status===v}">${l}</button>`).join('')}</div>
+  </div>
+  <div class="count">${srch?`Searching all years: ${L.length} match${L.length===1?'':'es'}. Clear the search to go back to ${esc(yLabel(u.year))}.`:`${esc(yLabel(u.year))}${u.subj!=='all'?' · '+esc(PB.subjects[u.subj]):''}: ${L.length} question${L.length===1?'':'s'}. Pick an option, then submit.`}</div>
+  <div data-plist>${list||'<div class="empty">No questions match these filters.</div>'}</div>
+  ${!srch?(()=>{const i=years.map(String).indexOf(String(u.year)),newer=years[i-1],older=years[i+1];return`<div class="ystep">${older!==undefined?`<button class="btn" data-act="yr" data-y="${older}">‹ ${yLabel(older)}</button>`:'<span></span>'}${newer!==undefined?`<button class="btn" data-act="yr" data-y="${newer}">${yLabel(newer)} ›</button>`:'<span></span>'}</div>`})():''}
+  <div class="foot"><span class="sub">Source: Unacademy, Topic-wise Solved Paper GS I (2013–2025).</span><button class="btn pri" data-act="pexport">Convert into a Word document</button></div>`;
+}
+function preRefresh(id){const el=document.querySelector(`#v-prelims .pq[data-id="${CSS.escape(id)}"]`),q=PBMAP.get(id);if(!el||!q)return;
+  const k=+el.querySelector('.pn').textContent.replace('.','');el.outerHTML=preCard(q,k,preLive);
+  // header numbers
+  const all=PB.q,att=all.filter(q=>lastAt(q.id)),sc=att.filter(q=>q.a!=='x'),right=sc.filter(q=>preState(q)==='right').length,v=$('#v-prelims');
+  const h=v.querySelector('.sum h3');if(h){h.textContent=`Attempted ${att.length} of ${all.length}`;v.querySelector('.sum strong').textContent=sc.length?Math.round(right/sc.length*100)+'%':'–';
+    v.querySelector('.sum .big i').style.width=att.length/all.length*100+'%';
+    v.querySelector('.sum .sub').textContent=sc.length?`${right} right and ${sc.length-right} wrong on the latest attempt · accuracy shown on the right`:'Pick a year below and start answering. Your accuracy appears here.'}
+  v.querySelectorAll('.yr').forEach(b=>{const y=b.dataset.y,t=all.filter(q=>y==='none'?!q.y:String(q.y)===y),a=t.filter(q=>lastAt(q.id)).length;b.querySelector('small').textContent=`${a}/${t.length}`;b.querySelector('.mini i').style.width=a/t.length*100+'%'})}
+
+function preAnalysis(id,auto){const q=PBMAP.get(id),p=PR(id)||{};const l=lastAt(id);
+  const res=!l?'':q.a==='x'?'Dropped by UPSC':l.c===q.a?`You chose (${l.c}): correct`:`You chose (${l.c}); the answer is (${q.a})`;
+  const md=openModal(`<div class="mh"><div><h3>Analysis</h3><div class="sub">${esc(res)}</div></div><button class="x" data-close aria-label="Close">×</button></div>
+    <p class="eq" style="font-size:14.5px;font-weight:500">${safeH(q.q)}</p>
+    <form class="fm" id="anf"><label>Question analysis<textarea name="qa" rows="4" placeholder="What was the question testing? Which concept or source does it come from?">${esc(p.qa||'')}</textarea></label>
+    <label>Option analysis<textarea name="oa" rows="5" placeholder="Why each option is right or wrong, and the trap you fell for or avoided">${esc(p.oa||'')}</textarea></label>
+    <div class="mf"><button type="button" class="btn" data-close>${auto?'Skip':'Cancel'}</button><button class="btn pri">Submit</button></div></form>`,'wide');
+  let dirty=false;md.addEventListener('input',()=>dirty=true);
+  onClose=()=>{if(!dirty)return true;ask('Discard what you wrote?',()=>{dirty=false;closeModal(true)},'Discard');return false};
+  md.querySelector('#anf').addEventListener('submit',e=>{e.preventDefault();const f=e.target,qa=f.qa.value.trim(),oa=f.oa.value.trim();
+    const o=S.pre[id]||(S.pre[id]={at:[]});o.qa=qa;o.oa=oa;o.u=new Date().toISOString();
+    if(!o.at.length&&!qa&&!oa)delete S.pre[id];
+    save();dirty=false;onClose=null;closeModal(true);preRefresh(id);toast(qa||oa?'Analysis saved':'Analysis cleared')})}
+
+function preHistory(id){const q=PBMAP.get(id),p=PR(id);if(!p||!p.at.length)return;
+  const rows=p.at.slice().reverse().map((a,i)=>{const n=p.at.length-i,d=new Date(a.t),ok=q.a==='x'?null:a.c===q.a;
+    return`<tr><td>${n}</td><td>${fmtY(d)}, ${hhmm(a.t)}</td><td><b>(${a.c})</b> ${safeH(q.o[PLET.indexOf(a.c)]).slice(0,80)}</td><td class="${ok===null?'':ok?'hok':'hbad'}">${ok===null?'Dropped':ok?'Right':'Wrong'}</td></tr>`}).join('');
+  const right=q.a==='x'?0:p.at.filter(a=>a.c===q.a).length;
+  openModal(`<div class="mh"><div><h3>Attempt history</h3><div class="sub">${p.at.length} attempt${p.at.length>1?'s':''}${q.a!=='x'?` · ${right} right · answer (${q.a})`:''}</div></div><button class="x" data-close aria-label="Close">×</button></div>
+    <p class="eq" style="font-size:14.5px;font-weight:500">${safeH(q.q)}</p>
+    <div class="ptw"><table class="ht"><thead><tr><th>#</th><th>When</th><th>Your choice</th><th>Result</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="mf"><button class="btn" data-close>Close</button></div>`,'wide')}
+
+function bindPre(){const el=$('#v-prelims'),u=U.pre;
+  el.addEventListener('change',e=>{const a=e.target.dataset.act;
+    if(a==='pyr'){u.year=e.target.value;preLive=null;saveUI();renderPre()}
+    if(a==='psubj'){u.subj=e.target.value;saveUI();renderPre()}});
+  let st;el.addEventListener('input',e=>{if(e.target.dataset.act==='psearch'){clearTimeout(st);st=setTimeout(()=>{u.search=e.target.value;saveUI();const p=e.target.selectionStart;renderPre();const i=el.querySelector('[data-act=psearch]');i.focus();try{i.setSelectionRange(p,p)}catch(x){}},250)}});
+  el.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('pex')){u.exOpen=e.target.open;saveUI()}},true);
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,card=b.closest('.pq'),id=card&&card.dataset.id;
+    if(a==='pretry'){renderPre();return}
+    if(a==='yr'){u.year=b.dataset.y;preLive=null;saveUI();renderPre();const f=el.querySelector('.flt');if(f)f.scrollIntoView({behavior:'smooth',block:'start'});return}
+    if(a==='pst'){u.status=b.dataset.v;saveUI();renderPre();return}
+    if(a==='pexport'){preExportModal();return}
+    if(!id)return;
+    if(a==='pick'){if(preLive&&preLive.id!==id){const old=preLive.id;preLive=null;preRefresh(old)}preLive={id,c:b.dataset.l};preRefresh(id)}
+    if(a==='submit'){if(!preLive||preLive.id!==id)return;const o=S.pre[id]||(S.pre[id]={at:[]});o.at.push({id:uid(),t:Date.now(),c:preLive.c});preLive=null;save();preRefresh(id);
+      const q=PBMAP.get(id);toast(q.a==='x'?'Recorded · UPSC dropped this question':o.at[o.at.length-1].c===q.a?'Correct':'Incorrect · answer is ('+q.a+')');
+      setTimeout(()=>preAnalysis(id,true),450)}
+    if(a==='again'){preLive={id,c:null};preRefresh(id)}
+    if(a==='cancel'){preLive=null;preRefresh(id)}
+    if(a==='ana')preAnalysis(id,false);
+    if(a==='hist')preHistory(id);
+  })}
+
+/* ---------- export ---------- */
+function preExportModal(){const u=U.pre,years=preYears();
+  openModal(`<div class="mh"><h3>Convert into a document</h3><button class="x" data-close aria-label="Close">×</button></div>
+  <form class="fm" id="pxf">
+   <div><div class="hd" style="margin:0 0 6px"><b style="font-size:14px">Subjects</b><span><button type="button" class="lnk" data-sa="1">Select all</button><button type="button" class="lnk" data-sa="0">Clear</button></span></div>
+    <div class="ck">${PB.subjects.map((s,i)=>`<label><input type="checkbox" name="s" value="${i}" ${u.subj==='all'||String(u.subj)===String(i)?'checked':''}>${esc(s)}</label>`).join('')}</div></div>
+   <div><div class="hd" style="margin:0 0 6px"><b style="font-size:14px">Years</b><span><button type="button" class="lnk" data-ya="1">Select all</button><button type="button" class="lnk" data-ya="0">Clear</button></span></div>
+    <div class="ck">${years.map(y=>`<label><input type="checkbox" name="y" value="${y}" ${String(u.year)===String(y)?'checked':''}>${yLabel(y)}</label>`).join('')}</div></div>
+   <div><b style="font-size:14px;display:block;margin-bottom:6px">Format</b><div class="ck"><label><input type="radio" name="f" value="docx" checked>Word (.docx)</label><label><input type="radio" name="f" value="pdf">PDF</label></div></div>
+   <div class="sub">Each question comes with its options, the correct answer and your question and option analysis. Blank lines are left where you haven't written an analysis yet.</div>
+   <div class="sub" id="pxprev"></div><div class="err" id="pxerr"></div>
+   <div class="mf"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri" id="pxgo">Create document</button></div></form>`,'wide');
+  const f=$('#pxf');
+  const pick=()=>{const ss=new Set([...f.querySelectorAll('[name=s]:checked')].map(i=>+i.value)),ys=new Set([...f.querySelectorAll('[name=y]:checked')].map(i=>i.value));
+    const out=[];let n=0,w=0;
+    for(const y of years.filter(y=>ys.has(String(y))).sort((a,b)=>(a==='none')-(b==='none')||a-b)){
+      const subs=[];for(let s=0;s<PB.subjects.length;s++){if(!ss.has(s))continue;
+        const qs=PB.q.filter(q=>(y==='none'?!q.y:q.y===y)&&preSubj(q)===s).sort((a,b)=>a.c[0]-b.c[0]||a.pg-b.pg);
+        if(qs.length){subs.push({subject:PB.subjects[s],qs:qs.map(q=>{const p=PR(q.id)||{};n++;if(p.qa||p.oa)w++;return{q:q.q,b:q.b,o:q.o,a:q.a,qa:p.qa||'',oa:p.oa||''}})})}}
+      if(subs.length)out.push({year:yLabel(y),subs})}
+    return{out,n,w}};
+  const prev=()=>{const r=pick();$('#pxprev').textContent=r.n?`${r.n} questions · ${r.w} with your analysis · ${r.n-r.w} with blank lines for it`:'Choose at least one subject and one year.'};prev();
+  f.addEventListener('change',prev);
+  f.querySelectorAll('[data-ya]').forEach(b=>b.addEventListener('click',()=>{f.querySelectorAll('[name=y]').forEach(i=>i.checked=b.dataset.ya==='1');prev()}));
+  f.querySelectorAll('[data-sa]').forEach(b=>b.addEventListener('click',()=>{f.querySelectorAll('[name=s]').forEach(i=>i.checked=b.dataset.sa==='1');prev()}));
+  f.addEventListener('submit',async e=>{e.preventDefault();const r=pick();if(!r.n){$('#pxerr').textContent='Nothing selected.';return}
+    const fmtSel=f.querySelector('[name=f]:checked').value,go=$('#pxgo');go.disabled=true;go.textContent='Preparing…';$('#pxerr').textContent='';
+    const ys=r.out.map(x=>x.year),name=`UPSC Prelims PYQs ${ys[0]}${ys.length>1?'-'+ys[ys.length-1]:''}.${fmtSel}`.replace('No year','undated');
+    try{let blob;
+      if(fmtSel==='docx'){await loadScript('https://cdn.jsdelivr.net/npm/docx@9.15.4/dist/index.iife.js');blob=await buildPreDocx(window.docx,r.out)}
+      else{await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');blob=buildPrePdf(window.jspdf,r.out)}
+      if(await saveFile(name,blob))closeModal(true)}
+    catch(err){console.warn(err);$('#pxerr').textContent='Could not build the document. Check your connection and try again.'}
+    go.disabled=false;go.textContent='Create document'})}
+/*PEXPORT-START*/
+/* bank html -> runs: [{t,b,sub,sup}] */
+function preRuns(h){const out=[];let b=0,sub=0,sup=0;
+  const ent=s=>s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&#x27;|&#39;/g,"'").replace(/&amp;/g,'&');
+  for(const part of String(h||'').split(/(<\/?(?:b|sub|sup)>)/)){
+    if(part==='<b>')b++;else if(part==='</b>')b=Math.max(0,b-1);else if(part==='<sub>')sub=1;else if(part==='</sub>')sub=0;else if(part==='<sup>')sup=1;else if(part==='</sup>')sup=0;
+    else if(part)out.push({t:ent(part),b:b>0,sub:!!sub,sup:!!sup})}
+  return out}
+const prePlain=h=>preRuns(h).map(r=>r.t).join('');
+function buildPreDocx(D,data){
+  const{Document,Packer,Paragraph,TextRun,HeadingLevel,Table,TableRow,TableCell,WidthType,BorderStyle,TableLayoutType}=D;const kids=[];
+  const runs=(h,extra={})=>preRuns(h).map(r=>new TextRun({text:r.t,bold:extra.bold||r.b,subScript:r.sub,superScript:r.sup,italics:extra.italics}));
+  const blank=n=>{for(let i=0;i<n;i++)kids.push(new Paragraph({children:[new TextRun('')]}))};
+  const nb={style:BorderStyle.SINGLE,size:2,color:'D0D3D9'};
+  kids.push(new Paragraph({heading:HeadingLevel.TITLE,children:[new TextRun('UPSC Prelims PYQs')]}));
+  for(const y of data){kids.push(new Paragraph({heading:HeadingLevel.HEADING_1,children:[new TextRun(y.year)]}));let k=0;
+    for(const s of y.subs){kids.push(new Paragraph({heading:HeadingLevel.HEADING_2,children:[new TextRun(s.subject)]}));
+      for(const q of s.qs){k++;
+        kids.push(new Paragraph({spacing:{before:240,after:80},children:[new TextRun({text:`Q${k}. `,bold:true}),...runs(q.q,{bold:true})]}));
+        for(const bl of q.b){
+          if(bl[0]==='p')kids.push(new Paragraph({indent:{left:240+Math.min(bl[1],3)*240},spacing:{after:40},children:runs(bl[2])}));
+          else if(bl[0]==='t'){const mk=/^(?:<b>)?(?:\d{1,2}|[IVX]{1,4}|\(?[a-z]\))\.?\)?(?:<\/b>)?$/,R=bl[2],nc=R[0].length;
+            const isMk=k=>R.every(r=>!r[k]||mk.test(r[k]))&&R.some(r=>r[k]),head=!R[0][0]&&R.length>1&&R.slice(1).every(r=>mk.test(r[0]||''));
+            const len=k=>Math.max(4,...R.map(r=>prePlain(r[k]).length)),total=8400;
+            const fixed=[...Array(nc).keys()].map(k=>isMk(k)?520:0),rest=total-fixed.reduce((a,b)=>a+b,0),lens=[...Array(nc).keys()].map(k=>fixed[k]?0:Math.min(len(k),60)),ls=lens.reduce((a,b)=>a+b,0)||1;
+            const widths=fixed.map((f,k)=>f||Math.max(900,Math.round(rest*lens[k]/ls)));
+            const none={style:BorderStyle.NONE,size:0,color:'FFFFFF'};
+            kids.push(new Table({indent:{size:240,type:WidthType.DXA},layout:TableLayoutType.FIXED,columnWidths:widths,borders:{top:none,bottom:none,left:none,right:none,insideHorizontal:none,insideVertical:none},
+              rows:R.map((r,ri)=>new TableRow({children:r.map((c,k)=>new TableCell({width:{size:widths[k],type:WidthType.DXA},margins:{top:20,bottom:20,left:40,right:120},
+                borders:head&&ri===0?{bottom:nb,top:none,left:none,right:none}:undefined,children:[new Paragraph({children:runs(c,head&&ri===0?{bold:true}:{})})]}))}))}))}
+        }
+        q.o.forEach((o,i)=>kids.push(new Paragraph({indent:{left:240},spacing:{after:20},children:[new TextRun(`(${PLET[i]}) `),...runs(o)]})));
+        kids.push(new Paragraph({spacing:{before:100},children:[new TextRun({text:'Answer: ',bold:true}),new TextRun(q.a==='x'?'Dropped by UPSC':`(${q.a}) ${prePlain(q.o[PLET.indexOf(q.a)])}`)]}));
+        for(const[l,v]of[['Question analysis',q.qa],['Option analysis',q.oa]]){
+          kids.push(new Paragraph({spacing:{before:100},children:[new TextRun({text:l+':',italics:true})]}));
+          if(v.trim())for(const ln of v.split(/\r?\n/))kids.push(new Paragraph({children:[new TextRun(ln)]}));else blank(2)}
+      }}}
+  const doc=new Document({creator:'UPSC Progress',title:'UPSC Prelims PYQs',styles:{default:{document:{run:{font:'Calibri',size:22}}}},sections:[{children:kids}]});
+  return Packer.toBlob(doc)}
+function buildPrePdf(J,data){
+  const doc=new J.jsPDF({unit:'pt',format:'a4'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),mg=56,mw=W-mg*2;let y=mg;
+  const clean=t=>String(t||'').replace(/₹/g,'Rs ').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/μ/g,'u').replace(/[^\x09\x0A\x0D\x20-\x7E -ÿ–—…]/g,'');
+  const newPage=()=>{doc.addPage();y=mg};
+  const put=(t,{size=10.5,style='normal',gap=4,lh=1.45,ind=0}={})=>{doc.setFont('helvetica',style);doc.setFontSize(size);const L=size*lh,wmax=mw-ind;
+    const line=str=>{if(y+L>H-mg)newPage();doc.text(str,mg+ind,y+size);y+=L};
+    for(const para of clean(t).split(/\r?\n/)){const ws=para.split(/\s+/).filter(Boolean);if(!ws.length){line('');continue}
+      let cur='';for(const w of ws){const nx=cur?cur+' '+w:w;if(!cur||doc.getTextWidth(nx)<=wmax)cur=nx;else{line(cur);cur=w}}line(cur)}
+    y+=gap};
+  const blank=n=>{for(let i=0;i<n;i++){y+=15;if(y>H-mg)newPage()}};
+  put('UPSC Prelims PYQs',{size:20,style:'bold',gap:10});
+  for(const yy of data){put(yy.year,{size:16,style:'bold',gap:6});let k=0;
+    for(const s of yy.subs){put(s.subject,{size:13,style:'bold',gap:6});
+      for(const q of s.qs){k++;y+=6;put(`Q${k}. ${prePlain(q.q)}`,{style:'bold',gap:4});
+        for(const bl of q.b){
+          if(bl[0]==='p')put(prePlain(bl[2]),{ind:12+Math.min(bl[1],3)*12,gap:2});
+          else if(bl[0]==='t')for(const r of bl[2]){const cells=r.map(prePlain).filter(Boolean);let line='';
+            cells.forEach((c,i)=>{line+=(i===0?'':/^[\dIVX]+\.$|^\(?[a-z]\)$/.test(cells[i-1])?' ':'   |   ')+c});put(line,{ind:12,gap:1})}}
+        q.o.forEach((o,i)=>put(`(${PLET[i]}) ${prePlain(o)}`,{ind:12,gap:1}));
+        y+=3;put(`Answer: ${q.a==='x'?'Dropped by UPSC':`(${q.a}) ${prePlain(q.o[PLET.indexOf(q.a)])}`}`,{style:'bold',gap:4});
+        for(const[l,v]of[['Question analysis',q.qa],['Option analysis',q.oa]]){put(l+':',{style:'italic',gap:2});if(v.trim())put(v,{gap:4});else blank(2)}
+      }}}
+  return doc.output('blob')}
+/*PEXPORT-END*/
+
+/* =====================================================
    TIME STUDIED
    ===================================================== */
 const SUBJ_GROUPS=[
@@ -1137,7 +1415,7 @@ function checkGoal(){const k=today();
   goalModal(k,true)}
 document.addEventListener('visibilitychange',()=>setTimeout(checkGoal,800));
 
-const hasData=()=>Object.keys(S.log.prelims).length+Object.keys(S.log.mains).length+S.tests.prelims.length+S.tests.mains.length+Object.keys(S.ans).length+S.custom.length+S.time.entries.length+(S.time.timer?1:0)+Object.keys(S.goals).length>0;
+const hasData=()=>Object.keys(S.log.prelims).length+Object.keys(S.log.mains).length+S.tests.prelims.length+S.tests.mains.length+Object.keys(S.ans).length+S.custom.length+S.time.entries.length+(S.time.timer?1:0)+Object.keys(S.goals).length+Object.keys(S.pre).length>0;
 function menu(){const old=document.querySelector('.menu');if(old){old.remove();return}
   const r=$('#dataBtn').getBoundingClientRect(),m=document.createElement('div');m.className='menu';
   m.style.top=(r.bottom+8)+'px';m.style.right=Math.max(8,innerWidth-r.right)+'px';
@@ -1338,8 +1616,8 @@ setInterval(()=>{const t=today();if(t===lastDay)return;const old=lastDay;lastDay
 setInterval(checkGoal,30000);
 
 /* ---------- boot ---------- */
-function render(){demoBar();if(U.tab==='prelims')return;if(U.tab==='pyqs')renderPyq();else if(U.tab==='time')renderTime();else renderTrack('mains')}
-bindTrack('mains');bindPyq();bindTime();
+function render(){demoBar();if(U.tab==='prelims'){if(!$('#modal .md'))renderPre();return}if(U.tab==='pyqs')renderPyq();else if(U.tab==='time')renderTime();else renderTrack('mains')}
+bindTrack('mains');bindPyq();bindTime();bindPre();
 setTab(location.hash.slice(1)||'progress');
 SYNC.init();
 setTimeout(checkGoal,600);
