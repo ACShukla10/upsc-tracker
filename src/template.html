@@ -35,9 +35,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
 .saved{font-size:13px;color:var(--mute);white-space:nowrap}
 [hidden]{display:none!important}
+.hbt{display:inline-flex;gap:8px;align-items:center}
 main{max-width:1100px;margin:auto;padding:22px max(4vw,14px) 80px}
 .view{display:none}
-@media(max-width:600px){.top .in{gap:8px;padding-block:8px}.tabs{order:3;width:100%}.tabs button{flex:1}.saved{font-size:12px}.top .in:has(#authBtn:not([hidden])) .saved{display:none}}.view.on{display:block}
+@media(max-width:600px){.top .in{gap:8px;padding-block:8px}.tabs{order:3;width:100%}.tabs button{flex:1}.saved{font-size:12px}.saved .tm{display:none}.top .in:has(#authBtn:not([hidden])) .saved{display:none}}.view.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
 .card h3{font-size:17px}.sub{color:var(--mute);font-size:13.5px}
 .bar{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
@@ -68,7 +69,7 @@ textarea{width:100%;resize:vertical;line-height:1.55}
   </nav>
   <span class="saved" id="saved">Saved in this browser</span>
   <button class="btn sm pri" id="authBtn" hidden>Sign in</button>
-  <button class="btn sm" id="dataBtn" aria-haspopup="dialog">Data</button>
+  <span class="hbt"><button class="btn sm" id="dataBtn" aria-haspopup="dialog">Data</button><button class="btn sm" id="outBtn" hidden>Sign out</button></span>
 </div></header>
 
 <style>
@@ -1148,7 +1149,7 @@ function menu(){const old=document.querySelector('.menu');if(old){old.remove();r
     ${SYNC.on&&!sig?'<button data-m="in">Sign in…</button>':''}
     <button data-m="exp">Export backup (.json)</button><button data-m="imp">Import backup…</button>
     ${hasData()||sig?'':'<button data-m="demo">Load demo data</button>'}<button data-m="wipe" style="color:var(--danger)">Erase all data…</button>
-    ${sig?'<button data-m="out">Sign out</button>':''}`;
+`;
   document.body.appendChild(m);
   m.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;m.remove();const k=b.dataset.m;
     if(k==='exp')(async()=>{const images={};for(const[id,a]of Object.entries(S.ans))if(a.img){const b=await imgGet(id);if(b)images[id]=await b2d(b)}
@@ -1156,7 +1157,6 @@ function menu(){const old=document.querySelector('.menu');if(old){old.remove();r
     if(k==='imp')$('#importFile').click();
     if(k==='demo'){S=demo();save();render();toast('Demo data loaded')}
     if(k==='in')SYNC.signIn();
-    if(k==='out')SYNC.signOut();
     if(k==='wipe')ask(SYNC.active()?'Erase every log, test, answer and diagram from your account, on every device? This cannot be undone.':'Erase every log, test and answer in this browser? This cannot be undone.',()=>{S=blank();imgClear();save();SYNC.recheck();render();toast('All data erased')},'Erase');});
   setTimeout(()=>document.addEventListener('click',function h(e){if(!m.contains(e.target)&&e.target!==$('#dataBtn')){m.remove();document.removeEventListener('click',h)}}),0);
 }
@@ -1209,9 +1209,9 @@ SYNC=(()=>{
   const netErr=e=>!navigator.onLine||/fetch|network|load failed|timeout/i.test(String(e&&(e.message||e)));
 
   function show(st){const el=$('#saved'),t=new Date(lastOk||Date.now());
-    const txt={synced:`Synced ${pad(t.getHours())}:${pad(t.getMinutes())}`,syncing:'Syncing…',pending:'Saving…',offline:'Offline · saved here',error:'Sync paused',signedout:'Not signed in',connecting:'Connecting…'}[st];
-    if(txt)el.textContent=txt;el.title=st==='offline'?'Changes are kept in this browser and will sync when you are back online':st==='error'?'Could not reach your account. Retrying shortly.':'';
-    $('#authBtn').hidden=!(ON&&!user)}
+    const txt={synced:`Synced<span class="tm"> ${pad(t.getHours())}:${pad(t.getMinutes())}</span>`,syncing:'Syncing…',pending:'Saving…',offline:'Offline<span class="tm"> · saved here</span>',error:'Sync paused',signedout:'Not signed in',connecting:'Connecting…'}[st];
+    if(txt)el.innerHTML=txt;el.title=st==='offline'?'Changes are kept in this browser and will sync when you are back online':st==='error'?'Could not reach your account. Retrying shortly.':'';
+    $('#authBtn').hidden=!(ON&&!user);$('#outBtn').hidden=!(ON&&user)}
   async function putMeta(){await kvSet('meta',meta)}
   async function committed(rev,data){meta.rev=rev;meta.fresh=false;base=clone(data);await kvSet('base',base);await putMeta()}
   function apply(next){S=next;saveLocal();render()}
@@ -1315,6 +1315,7 @@ SYNC=(()=>{
     else ask('Sign out? Your data stays in your account and is removed from this browser.',go,'Sign out')}
 
   $('#authBtn').addEventListener('click',()=>signIn());
+  $('#outBtn').addEventListener('click',()=>signOut());
   return{on:ON,settled:()=>!ON||(initDone&&(!user||first)),active:()=>ON&&!!user&&ready,email:()=>user&&user.email,
     touch(){if(!meta)return;seq++;meta.dirty=true;putMeta();show('pending');schedule(1200)},
     recheck(){cleaned=false;ensureVersions()},fetchImg,signIn,signOut,init,merge3,_state:()=>({meta,base,user:!!user,ready})}
