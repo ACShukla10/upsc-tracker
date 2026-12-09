@@ -122,5 +122,24 @@ for q in final:
     out['q'].append({'id': f'p{q["chs"][0]}-{q["n"]}', 'c': q['chs'], 'y': q['y'], 'q': q['q'], 'b': q['body'],
                      'o': q['o'], 'a': q['a'], 'e': q['ex'], 'pg': q['page']})
 assert len({q['id'] for q in out['q']}) == len(out['q'])
+# years the book does not print, supplied by the user (9 Dec 2026); each check text must be in that question
+YEARS_GIVEN = [
+    ('p42-2', 2024, 'largest source of sulphur dioxide'),
+    ('p42-3', 2024, 'chewing gums'),
+    ('p42-4', 2024, 'perfluoroalkyl and polyfluoroalkyl'),
+    ('p46-7', 2019, 'cirrus cloud thinning'),
+    ('p51-11', 2024, 'Article 368'),
+    ('p51-12', 2024, 'Money Bill'),
+    ('p82-1', 2024, 'Maan-dhan'),
+    ('p85-3', 2025, 'Dornier 228'),
+    ('p95-1', 2025, 'Gukesh'),
+]
+byid = {q['id']: q for q in out['q']}
+for qid, y, check in YEARS_GIVEN:
+    q = byid[qid]
+    assert q['y'] is None and check in re.sub('<[^>]+>', '', q['q'] + json.dumps(q['b'], ensure_ascii=False)), (qid, check)
+    q['y'] = y
+yc2 = collections.Counter(q['y'] for q in out['q'])
+print('per year after supplied years', sorted(yc2.items(), key=lambda x: (x[0] is None, x[0])))
 json.dump(out, open('bank_prelims.json', 'w'), ensure_ascii=False, separators=(',', ':'))
 import os; print('size', os.path.getsize('bank_prelims.json') // 1024, 'KB')
