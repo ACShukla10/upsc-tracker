@@ -190,6 +190,17 @@ td.nw{white-space:nowrap}td.act{white-space:nowrap;text-align:right}
 @media(max-width:640px){.pie{grid-template-columns:minmax(0,1fr)}.pie svg{max-width:220px}}
 .lg{display:grid;gap:8px}.lgr{display:grid;grid-template-columns:12px minmax(0,1fr) auto 40px;gap:10px;align-items:center;font-size:14.5px}
 .lgr i{width:12px;height:12px;border-radius:3px}.lgr b{font-variant-numeric:tabular-nums}.lgr small{color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
+.d24{position:relative;height:32px;border-radius:8px;overflow:hidden;background-color:var(--soft);background-image:repeating-linear-gradient(to right,transparent 0 calc(12.5% - 1px),var(--line) calc(12.5% - 1px) 12.5%)}
+.d24 .tb{position:absolute;top:0;bottom:0;border:0;padding:0;margin:0;border-radius:0;min-width:2px;cursor:pointer;box-shadow:inset 1px 0 0 rgba(255,255,255,.25)}
+.d24 .tb:hover,.d24 .tb:focus-visible{filter:brightness(1.12);outline:none;box-shadow:inset 0 0 0 2px var(--ink)}
+.d24 .tb.run{cursor:default;background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.32) 0 4px,transparent 4px 8px)}
+.d24 .tfut,.tfk{background:repeating-linear-gradient(135deg,transparent 0 3px,var(--line2) 3px 4px)}
+.d24 .tfut{position:absolute;top:0;bottom:0;right:0}
+.d24 .tnow{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ink)}
+.d24t{position:relative;height:16px;margin-top:5px;font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.d24t span{position:absolute;transform:translateX(-50%);white-space:nowrap}.d24t span:first-child{transform:none}.d24t span:last-child{transform:translateX(-100%)}
+.dstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+@media(max-width:560px){.d24t .m{display:none}.dstats{grid-template-columns:repeat(2,minmax(0,1fr))}.dstats .st:last-child{grid-column:1/-1}}
 .ents{display:grid;gap:6px}.ent{display:grid;grid-template-columns:10px 92px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;cursor:pointer;min-height:44px}
 .ent:hover{border-color:var(--mute)}.ent i{width:10px;height:10px;border-radius:50%}.ent .et{font-variant-numeric:tabular-nums;color:var(--mute);font-size:13.5px}.ent .en small{display:block;color:var(--mute);font-size:12.5px}.ent b{font-variant-numeric:tabular-nums}
 @media(max-width:520px){.ent{grid-template-columns:10px minmax(0,1fr) auto}.ent .et{display:none}}
@@ -916,7 +927,7 @@ function renderTime(){const el=$('#v-time'),u=U.time,tt=ttally(),t=new Date(),tk
   <section class="card"><div class="hd"><div><h3>How the day was spent</h3><div class="sub" data-daytot></div></div>
     <div class="seg" role="group" aria-label="Group by">${[['subj','Subjects'],['paper','Papers']].map(([v,l])=>`<button data-act="tpie" data-v="${v}" aria-pressed="${u.pie===v}">${l}</button>`).join('')}</div></div>
     <div class="drow"><button class="btn sm" data-act="tdprev" aria-label="Previous day">‹</button><input type="date" data-act="tdate" value="${u.date}" max="${tk}" aria-label="Day"><button class="btn sm" data-act="tdnext" aria-label="Next day">›</button><button class="btn sm ghost" data-act="tdtoday">Today</button></div>
-    <div data-pie></div><div data-ents></div></section>
+    <div data-pie></div><div data-day24></div><div data-ents></div></section>
   <section class="card"><div class="hd"><div><h3>Consistency</h3><div class="sub">Hours studied per day. Tap a square to open that day.</div></div>
     <div class="hdc">${fsel('thf',u.hf)}<div class="seg" role="group" aria-label="Heatmap range">${['week','month','year'].map(v=>`<button data-act="tview" data-v="${v}" aria-pressed="${u.view===v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div></div></div>
     <div class="nav" style="margin-bottom:10px"><button class="btn sm" data-act="taprev" aria-label="Earlier">‹</button><strong data-trange></strong><button class="btn sm" data-act="tanext" aria-label="Later">›</button><button class="btn sm ghost" data-act="tatoday">Today</button></div>
@@ -940,7 +951,34 @@ function drawPie(){const u=U.time,box=$('#v-time [data-pie]'),day=ttally()[u.dat
     <div class="lg">${rows.map(([k,v])=>`<div class="lgr"><i style="background:${col(k)}"></i><span>${esc(nm(k))}</span><b>${fmtDur(v)}</b><small>${Math.round(v/tot*100)}%</small></div>`).join('')}</div></div>`;
   drawEnts()}
 
-function drawEnts(){const u=U.time,box=$('#v-time [data-ents]'),d0=pd(u.date).getTime(),d1=addD(pd(u.date),1).getTime();
+/* the selected day laid out on a 24-hour bar */
+function drawDay(){const u=U.time,box=$('#v-time [data-day24]');if(!box)return;
+  const d0=pd(u.date).getTime(),d1=addD(pd(u.date),1).getTime(),now=Date.now(),isT=u.date===today(),DAY=d1-d0;
+  const segs=S.time.entries.filter(e=>e.end>d0&&e.start<d1).map(e=>({id:e.id,subj:e.subj,a:Math.max(e.start,d0),b:Math.min(e.end,d1),note:e.note}));
+  const T=S.time.timer;if(T&&T.start<d1&&now>d0&&now>T.start)segs.push({run:1,subj:T.subj,a:Math.max(T.start,d0),b:Math.min(now,d1)});
+  if(!segs.length){box.innerHTML='';return}
+  segs.sort((x,y)=>x.a-y.a);
+  let st=0,cur=-Infinity;for(const x of segs){const a=Math.max(x.a,cur);if(x.b>a)st+=x.b-a;cur=Math.max(cur,x.b)}
+  const sm=st/6e4,dm=DAY/6e4,em=isT?Math.min(dm,Math.max(1,(now-d0)/6e4)):dm;
+  const first=segs[0].a,last=Math.max(...segs.map(x=>x.b)),longest=Math.max(...segs.map(x=>x.b-x.a))/6e4;
+  const pos=t=>(t-d0)/DAY*100,f2=v=>v.toFixed(3);
+  const col=sj=>u.pie==='paper'?(GCOL[SUBJ[sj]?SUBJ[sj].group:'oth']||'#888'):(SUBJ[sj]?SUBJ[sj].color:'#888');
+  const nm=sj=>SUBJ[sj]?SUBJ[sj].name:sj,hm=t=>t>=d1?'24:00':hhmm(t);
+  const blocks=segs.map(x=>{const tip=esc(`${nm(x.subj)} · ${hm(x.a)}–${x.run?'now':hm(x.b)} (${fmtDur((x.b-x.a)/6e4)})${x.run?', running':''}`),
+      sty=`left:${f2(pos(x.a))}%;width:${f2(Math.max(.3,pos(x.b)-pos(x.a)))}%;background-color:${col(x.subj)}`;
+    return x.run?`<span class="tb run" style="${sty}" title="${tip}" role="img" aria-label="${tip}"></span>`:`<button class="tb" data-act="tedit" data-id="${esc(x.id)}" style="${sty}" title="${tip}" aria-label="${tip}"></button>`}).join('');
+  const np=isT?pos(Math.min(now,d1)):100;
+  const ticks=[0,3,6,9,12,15,18,21,24].map(h=>`<span class="${h%6?'m':''}" style="left:${h/24*100}%">${pad(h)}:00</span>`).join('');
+  const pct=Math.round(sm/dm*100),soFar=Math.round(sm/em*100);
+  box.innerHTML=`<div class="sub" style="margin:22px 0 8px">Across the 24 hours</div>
+    <div class="d24" role="group" aria-label="Study sessions across the day">${isT?`<i class="tfut" style="left:${f2(np)}%"></i>`:''}${blocks}${isT?`<i class="tnow" style="left:${f2(np)}%"></i>`:''}</div>
+    <div class="d24t" aria-hidden="true">${ticks}</div>
+    <div class="keys" style="margin-top:6px"><span><i style="background:var(--soft);box-shadow:inset 0 0 0 1px var(--line2)"></i>Not studied ${fmtDur(Math.max(0,em-sm))}</span>${isT&&em<dm?`<span><i class="tfk"></i>Still ahead ${fmtDur(dm-em)}</span>`:''}<span>Colours match the chart above</span></div>
+    <div class="dstats"><div class="st"><b>${pct}%</b><span>of 24 hours${isT&&em<dm?` · ${soFar}% of the day so far`:''}</span></div>
+      <div class="st"><b>${fmtDur(longest)}</b><span>Longest session</span></div>
+      <div class="st"><b>${hhmm(first)}–${last>=d1?'24:00':isT&&T&&last>=now-1000?'now':hhmm(last)}</b><span>Study window, first to last session</span></div></div>`}
+
+function drawEnts(){drawDay();const u=U.time,box=$('#v-time [data-ents]'),d0=pd(u.date).getTime(),d1=addD(pd(u.date),1).getTime();
   const L=S.time.entries.filter(e=>e.end>d0&&e.start<d1).sort((a,b)=>a.start-b.start);
   box.innerHTML=L.length?`<div class="ents"><div class="sub" style="margin:18px 0 6px">Sessions</div>${L.map(e=>{const sj=SUBJ[e.subj]||{name:e.subj,color:'#888'};
     return`<button class="ent" data-act="tedit" data-id="${esc(e.id)}"><i style="background:${sj.color}"></i><span class="et">${hhmm(e.start)}–${hhmm(e.end)}</span><span class="en">${esc(sj.name)}${e.note?`<small>${esc(e.note)}</small>`:''}</span><b>${fmtDur((e.end-e.start)/60000)}</b></button>`}).join('')}</div>`:''}
@@ -1033,7 +1071,7 @@ function bindTime(){const el=$('#v-time'),u=U.time;
     if(!T){if(document.title!==base)document.title=base;return}
     const s3=hms(Date.now()-T.start);document.title=`${s3} · ${SUBJ[T.subj]?SUBJ[T.subj].name:''}`;
     const c=document.querySelector('#v-time [data-clock]');if(c)c.textContent=s3;
-    if(Date.now()-gLast>30000){gLast=Date.now();if(S.goals[today()]&&!$('#modal .md'))drawGoal()}},1000);
+    if(Date.now()-gLast>30000){gLast=Date.now();if(!$('#modal .md')){if(S.goals[today()])drawGoal();if(U.time.date===today())drawDay()}}},1000);
 }
 
 /* =====================================================
