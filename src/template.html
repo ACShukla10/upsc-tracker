@@ -98,6 +98,7 @@ textarea{width:100%;resize:vertical;line-height:1.55}
 .sel{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);font-weight:500}
 .sel select{color:var(--ink);font-weight:600}
 .seg{display:inline-flex;background:var(--soft);border-radius:10px;padding:3px;gap:2px}
+.subjf{display:grid;gap:6px}.subjh{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13.5px;font-weight:500;color:var(--ink)}.subjh .seg button{min-height:30px;padding:4px 12px;font-size:13px}
 .seg button{border:0;background:none;padding:6px 12px;border-radius:8px;font-size:13.5px;font-weight:600;color:var(--mute);cursor:pointer;min-height:34px}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/.1)}
 .empty{padding:28px 10px;text-align:center;color:var(--mute)}
@@ -437,7 +438,7 @@ function load(){try{const r=localStorage.getItem(KEY);return r?norm(JSON.parse(r
 let S=load();
 let U={tab:'progress',lastMain:'progress',time:{view:'year',anchor:today(),date:today(),gf:'all',hf:'all',pie:'subj',per:'7',last:'polity'},mains:{gp:'all',hp:'all',tp:'all',view:'year',anchor:today(),date:today()},pyq:{paper:'gs1',year:'all',status:'all',sec:'all',search:''},pre:{year:'',subj:'all',status:'all',search:'',exOpen:true}};
 try{const u=JSON.parse(localStorage.getItem(UKEY)||'null');if(u){if(u.lastMain==='pyqs')U.lastMain='pyqs';for(const k of ['mains','pyq','time','pre'])Object.assign(U[k],u[k]||{});U.time.anchor=today();U.time.date=today();U.mains.anchor=today();U.mains.date=today();}}catch(e){}
-function saveUI(){try{localStorage.setItem(UKEY,JSON.stringify({lastMain:U.lastMain,mains:{gp:U.mains.gp,hp:U.mains.hp,tp:U.mains.tp,view:U.mains.view},pyq:U.pyq,pre:U.pre,time:{view:U.time.view,gf:U.time.gf,hf:U.time.hf,pie:U.time.pie,per:U.time.per,last:U.time.last}}))}catch(e){}}
+function saveUI(){try{localStorage.setItem(UKEY,JSON.stringify({lastMain:U.lastMain,mains:{gp:U.mains.gp,hp:U.mains.hp,tp:U.mains.tp,view:U.mains.view},pyq:U.pyq,pre:U.pre,time:{mode:U.time.mode,last_m:U.time.last_m,last_p:U.time.last_p,view:U.time.view,gf:U.time.gf,hf:U.time.hf,pie:U.time.pie,per:U.time.per,last:U.time.last}}))}catch(e){}}
 let SYNC=null;
 function saveLocal(){LC=null;TCc=null;try{localStorage.setItem(KEY,JSON.stringify(S));canStore=true;return true}catch(e){canStore=false;return false}}
 function save(){
@@ -1177,9 +1178,14 @@ const SUBJ_GROUPS=[
   ['gs3','GS 3',145,[['eco','Economy'],['agri','Agriculture'],['st','Science & Tech'],['env','Environment'],['isec','Internal Security']]],
   ['gs4','GS 4',285,[['gs4','GS 4']]],
   ['psir','PSIR',178,[['psir1','PSIR Paper 1'],['psir2','PSIR Paper 2']]],
-  ['oth','Other',42,[['news','Newspaper'],['others','Others']]]];
+  ['oth','Other',42,[['news','Newspaper'],['others','Others']]],
+  ['pre','Prelims',96,[['p_polity','Polity'],['p_eco','Economy'],['p_st','Science & Tech'],['p_env','Environment'],['p_geo','Geography'],['p_modhist','Modern History'],['p_art','Art & Culture'],['p_ca','Current Affairs'],['p_others','Others']]]];
+const isPreG=g=>g==='pre',modeOf=id=>SUBJ[id]&&SUBJ[id].group==='pre'?'p':'m';
 const SUBJ={},GCOL={};
-SUBJ_GROUPS.forEach(([g,gn,h,list])=>{GCOL[g]=`hsl(${h} 38% 46%)`;list.forEach(([id,n],i)=>{const l=list.length===1?44:30+i*(36/(list.length-1));SUBJ[id]={id,name:n,group:g,gname:gn,color:`hsl(${h} ${g==='oth'?30:40}% ${Math.round(l)}%)`}})});
+SUBJ_GROUPS.forEach(([g,gn,h,list])=>{GCOL[g]=`hsl(${h} 38% 46%)`;list.forEach(([id,n],i)=>{const l=list.length===1?44:30+i*(36/(list.length-1));
+  /* prelims: nine subjects, so hue drifts too (otherwise neighbouring shades are hard to tell apart in the pie) */
+  const color=g==='pre'?`hsl(${[96,62,128,40,160,80,112,50,144][i]} ${i%2?36:44}% ${[34,48,40,56,30,62,46,38,54][i]}%)`:`hsl(${h} ${g==='oth'?30:40}% ${Math.round(l)}%)`;
+  SUBJ[id]={id,name:g==='pre'?n+' (Prelims)':n,short:n,group:g,gname:gn,color}})});
 const fmtDur=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?`${h}h${r?' '+r+'m':''}`:`${r}m`};
 const hms=ms=>{const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return`${h}:${pad(m)}:${pad(x)}`};
 const hhmm=ms=>{const d=new Date(ms);return`${pad(d.getHours())}:${pad(d.getMinutes())}`};
@@ -1191,7 +1197,14 @@ function ttally(){if(TCc)return TCc;const d={};
 const inF=(subj,f)=>f==='all'||f===subj||(f.startsWith('g:')&&SUBJ[subj]&&SUBJ[subj].group===f.slice(2));
 const tv=(k,f='all')=>{const d=ttally()[k];if(!d)return 0;let t=0;for(const[sj,v]of Object.entries(d))if(inF(sj,f))t+=v;return t};
 const fLabel=f=>f==='all'?'all subjects':f.startsWith('g:')?(SUBJ_GROUPS.find(g=>g[0]===f.slice(2))||[0,''])[1]:SUBJ[f]?SUBJ[f].name:'';
-const subjOpts=sel=>SUBJ_GROUPS.map(([g,gn,h,list])=>`<optgroup label="${gn}">${list.map(([id,n])=>`<option value="${id}" ${sel===id?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('');
+const subjOpts=(sel,mode)=>SUBJ_GROUPS.filter(([g])=>!mode||(mode==='p')===isPreG(g)).map(([g,gn,h,list])=>`<optgroup label="${gn}">${list.map(([id,n])=>`<option value="${id}" ${sel===id?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('');
+/* Mains | Prelims switch above a subject list; the list keeps the chosen subject if it belongs to that mode */
+const modeSeg=m=>`<div class="seg" role="group" aria-label="Exam"><button type="button" data-act="tmode" data-v="m" aria-pressed="${m==='m'}">Mains</button><button type="button" data-act="tmode" data-v="p" aria-pressed="${m==='p'}">Prelims</button></div>`;
+function subjField(sel,mode){mode=mode||modeOf(sel);return`<div class="subjf"><div class="subjh"><span>Subject</span>${modeSeg(mode)}</div><select name="subj" aria-label="Subject">${subjOpts(modeOf(sel)===mode?sel:null,mode)}</select></div>`}
+function bindModeSeg(root,onMode){root.addEventListener('click',e=>{const b=e.target.closest('[data-act=tmode]');if(!b||!root.contains(b))return;e.preventDefault();
+  const m=b.dataset.v,f=b.closest('.subjf'),sel=f.querySelector('select');
+  f.querySelectorAll('[data-act=tmode]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  const keep=U.time['last_'+m];sel.innerHTML=subjOpts(keep&&modeOf(keep)===m?keep:null,m);if(onMode)onMode(m)})}
 const fsel=(act,v)=>`<select class="psel" data-act="${act}" aria-label="Filter"><option value="all">All subjects</option>${SUBJ_GROUPS.map(([g,gn,h,list])=>`<optgroup label="${gn}">${list.length>1?`<option value="g:${g}" ${v==='g:'+g?'selected':''}>${gn}: all</option>`:''}${list.map(([id,n])=>`<option value="${id}" ${v===id?'selected':''}>${n}</option>`).join('')}</optgroup>`).join('')}</select>`;
 
 function timerHTML(){const T=S.time.timer,u=U.time;
@@ -1202,7 +1215,7 @@ function timerHTML(){const T=S.time.timer,u=U.time;
       ${long?'<div class="err" style="margin-bottom:12px">Running for over 12 hours. If you forgot to stop it, stop now and correct the end time in the entry.</div>':''}
       <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-act="tstop">Stop and log</button><button class="btn ghost dan" data-act="tdiscard">Discard</button></div>`}
   return`<div class="hd"><h3>Timer</h3><button class="lnk" data-act="tmanual">+ Add time manually</button></div>
-    <form class="fm" data-tstart><label>Subject<select name="subj">${subjOpts(u.last)}</select></label>
+    <form class="fm" data-tstart>${subjField(u.mode==='p'?(u.last_p||'p_polity'):(u.last_m||u.last),u.mode||modeOf(u.last))}
     <label>Note (optional)<input type="text" name="note" maxlength="120" placeholder="e.g. Laxmikanth ch. 12"></label>
     <button class="btn pri big-start">Start timer</button></form>`}
 
@@ -1308,7 +1321,7 @@ function entryModal(e){const ed=!!e,u=U.time,now=new Date();
   const base=e?new Date(e.start):(u.date===today()?new Date(now.getTime()-60*60000):new Date(pd(u.date).setHours(9,0)));
   const endD=e?new Date(e.end):new Date(base.getTime()+60*60000);
   openModal(`<div class="mh"><h3>${ed?'Edit session':'Add time manually'}</h3><button class="x" data-close aria-label="Close">×</button></div>
-  <form class="fm" id="ef"><label>Subject<select name="subj">${subjOpts(e?e.subj:u.last)}</select></label>
+  <form class="fm" id="ef">${e?subjField(e.subj):subjField(u.mode==='p'?(u.last_p||'p_polity'):(u.last_m||u.last),u.mode||modeOf(u.last))}
   <label>Date<input type="date" name="date" required value="${ymd(base)}" max="${today()}"></label>
   <div class="two"><label>Start time<input type="time" name="time" required value="${pad(base.getHours())}:${pad(base.getMinutes())}"></label><label>End time<input type="time" name="end" required value="${pad(endD.getHours())}:${pad(endD.getMinutes())}"></label></div>
   <div class="sub" id="edur"></div>
@@ -1319,7 +1332,7 @@ function entryModal(e){const ed=!!e,u=U.time,now=new Date();
     if(!y||isNaN(hh)||isNaN(eh))return null;const st=new Date(y,mo-1,da,hh,mi).getTime();let en=new Date(y,mo-1,da,eh,em).getTime();const over=en<=st;if(over)en=new Date(y,mo-1,da+1,eh,em).getTime();
     return{f,st,en,mins:Math.round((en-st)/60000),over}};
   const show=()=>{const c=calc($('#ef'));$('#edur').textContent=!c?'':String(c.f.get('time'))===String(c.f.get('end'))?'':`Duration: ${fmtDur(c.mins)}${c.over?' (ends the next day)':''}`};show();
-  $('#ef').addEventListener('input',show);
+  $('#ef').addEventListener('input',show);bindModeSeg($('#ef'));
   $('#ef').addEventListener('submit',ev=>{ev.preventDefault();const c=calc(ev.target);
     if(!c){$('#eerr').textContent='Pick a date, start time and end time.';return}
     if(String(c.f.get('time'))===String(c.f.get('end'))){$('#eerr').textContent='Start and end time are the same.';return}
@@ -1327,14 +1340,15 @@ function entryModal(e){const ed=!!e,u=U.time,now=new Date();
     if(en>Date.now()+60000){$('#eerr').textContent='That session would end in the future. Check the times.';return}
     const o={subj:f.get('subj'),start:st,end:en,note:String(f.get('note')||'').trim()};
     if(ed)Object.assign(e,o);else S.time.entries.push({id:uid(),...o});
-    U.time.last=o.subj;U.time.date=ymd(new Date(st));saveUI();save();closeModal(true);renderTime();toast(ed?'Session updated':`Added ${fmtDur(mins)} of ${SUBJ[o.subj].name}`)});
+    U.time.last=o.subj;U.time['last_'+modeOf(o.subj)]=o.subj;U.time.date=ymd(new Date(st));saveUI();save();closeModal(true);renderTime();toast(ed?'Session updated':`Added ${fmtDur(mins)} of ${SUBJ[o.subj].name}`)});
   const del=$('#modal [data-edel]');if(del)del.addEventListener('click',()=>ask('Delete this session?',()=>{S.time.entries=S.time.entries.filter(x=>x!==e);save();closeModal(true);renderTime();toast('Session deleted')}));
 }
 
 let gLast=0;
 function bindTime(){const el=$('#v-time'),u=U.time;
+  bindModeSeg(el,m=>{u.mode=m;saveUI()});
   el.addEventListener('submit',e=>{if(!e.target.matches('[data-tstart]'))return;e.preventDefault();const f=new FormData(e.target);
-    S.time.timer={subj:f.get('subj'),start:Date.now(),note:String(f.get('note')||'').trim()};u.last=S.time.timer.subj;saveUI();save();renderTime();toast(`Timer started · ${SUBJ[u.last].name}`)});
+    S.time.timer={subj:f.get('subj'),start:Date.now(),note:String(f.get('note')||'').trim()};u.last=S.time.timer.subj;u['last_'+modeOf(u.last)]=u.last;u.mode=modeOf(u.last);saveUI();save();renderTime();toast(`Timer started · ${SUBJ[u.last].name}`)});
   el.addEventListener('change',e=>{const a=e.target.dataset.act;
     if(a==='tgf'||a==='thf'){u[a.slice(1)]=e.target.value;saveUI();renderTime()}
     if(a==='tdate'&&e.target.value){u.date=e.target.value>today()?today():e.target.value;drawPie();drawTHM()}});
