@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('upsc-theme')==='dark'?'dark':'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
 <title>UPSC Progress Tracker</title>
-<meta name="claude:search" content="A personal UPSC preparation tracker with Prelims, Mains (progress and PYQs) and Time tabs (a study timer with daily pie chart and heatmap), including GS 1 to GS 4 and PSIR past questions, GS 4 case studies, and optional answer diagrams. Log daily mains answer writing per paper, record test scores, and see GitHub-style contribution heatmaps and score bar charts. Write structured answers (introduction, body, conclusion) to past mains questions and export them to Word or PDF. Minimal white study-dashboard look.">
+<meta name="claude:search" content="A personal UPSC preparation tracker with a study timer, Mains progress and past questions, Prelims past questions, and an SFG analysis tab for test result PDFs. Upload a test analysis PDF to review each wrong or skipped question with its solution, tag why marks were lost and add notes, then see accuracy, scores and reasons by subject and export a PDF. Minimal white study-dashboard look with heatmaps and charts.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -195,7 +195,9 @@ td.nw{white-space:nowrap}td.act{white-space:nowrap;text-align:right}
 <main>
   <div id="demoBar"></div>
   <div class="subnav" id="subnav" hidden><div class="seg" role="tablist" aria-label="Mains sections"><button role="tab" data-sub="progress">Progress</button><button role="tab" data-sub="pyqs">PYQs</button></div></div>
+  <div class="subnav" id="subnavP" hidden><div class="seg" role="tablist" aria-label="Prelims sections"><button role="tab" data-sub="prelims">PYQs</button><button role="tab" data-sub="sfg">SFG analysis</button></div></div>
   <section class="view" id="v-prelims"></section>
+  <section class="view" id="v-sfg"></section>
   <section class="view" id="v-mains"></section>
   <section class="view" id="v-pyqs"></section>
   <section class="view" id="v-time"></section>
@@ -282,6 +284,61 @@ td.nw{white-space:nowrap}td.act{white-space:nowrap;text-align:right}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw}
 .toast.on{opacity:1}
 @media(max-width:600px){.fm .two{grid-template-columns:1fr}.md{padding:18px}}
+</style>
+
+<style>
+/* ---------- SFG analysis ---------- */
+.stats.s4{grid-template-columns:repeat(4,minmax(0,1fr))}.stats .st.sw{grid-column:1/-1}.st b small{font-size:.55em;font-weight:500;color:var(--mute)}
+@media(max-width:600px){.stats.s4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sempty{max-width:640px}.sempty p{margin:10px 0}.sempty .btn{margin-top:6px}
+.swarn{background:var(--sel);border:1px solid var(--selL);border-radius:10px;padding:10px 14px;font-size:13.5px;margin-bottom:14px}
+.swarn summary{cursor:pointer;font-weight:600}.swarn ul{margin:8px 0 4px;padding-left:18px}.swarn .sub{margin:6px 0 0}
+.srow{display:inline-flex!important;grid-template-columns:none!important;align-items:center;gap:8px!important;margin:8px 12px 0 0;color:var(--ink)!important}.srow select{width:auto!important}
+.sbars{display:flex;align-items:flex-end;gap:6px;height:170px;border-bottom:1px solid var(--line);padding-top:4px}
+.sb{flex:1 1 0;max-width:44px;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;border:0;background:none;padding:0;cursor:pointer}
+.sb i{display:block;width:100%;background:var(--pri);border-radius:4px 4px 0 0;min-height:2px;transition:opacity .15s}.sb:hover i,.sb:focus-visible i{opacity:.75}
+.sb em{font-style:normal;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.prw.rsn{grid-template-columns:minmax(0,190px) minmax(0,1fr) 40px}.prw.rsn>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prw.rsn .tr{display:flex}.prw.rsn .tr i{border-radius:0}
+@media(max-width:600px){.prw.rsn{grid-template-columns:minmax(0,1fr) 40px;row-gap:4px}.prw.rsn .tr{grid-column:1/-1;grid-row:2}.prw.rsn .n{grid-row:1;grid-column:2}}
+.tl{display:grid;gap:8px}
+.tli{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:16px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 14px;cursor:pointer;min-height:56px;transition:border-color .15s,background .15s}
+.tli:hover{border-color:var(--line2);background:var(--soft)}
+.tln b{display:block;font-weight:600}.tln small,.tlr small{color:var(--mute);font-size:12.5px}
+.tlc{display:flex;gap:10px;font-size:13px;color:var(--mute);white-space:nowrap}.okc{color:var(--okL)}.badc{color:var(--badL)}
+.tlr{text-align:right;white-space:nowrap}.tlr b{display:block;font-weight:600;font-variant-numeric:tabular-nums}.tlr b small{font-weight:400}
+@media(max-width:640px){.tli{grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}.tlc{grid-row:2;grid-column:1/-1;flex-wrap:wrap}}
+.sback{padding:0;margin-bottom:6px;font-size:13.5px}
+.shd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px 20px;flex-wrap:wrap;margin-bottom:16px}
+.sbits{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+.sscore{text-align:right}.sscore b{display:block;font:600 26px/1.1 Inter,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.sscore b small{font-size:14px;font-weight:500;color:var(--mute)}
+@media(max-width:600px){.sscore{text-align:left}}
+.sflt{margin-bottom:14px;flex-wrap:wrap}.sflt .cn{color:var(--mute);font-variant-numeric:tabular-nums;margin-left:2px}
+.qg{display:flex;flex-wrap:wrap;gap:6px}
+.qc{width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:13.5px;font-variant-numeric:tabular-nums;cursor:pointer;position:relative;padding:0}
+.qc.right{background:var(--okB);border-color:var(--okL);color:var(--okL)}.qc.wrong{background:var(--badB);border-color:var(--badL);color:var(--badL)}.qc.skip{background:var(--soft);color:var(--mute)}
+.qc[aria-current=true]{outline:2px solid var(--ink);outline-offset:2px}
+.qc.done::after{content:'';position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:currentColor}
+.pq.sq{padding:18px 20px}.pq.skipq{border-left-color:var(--line2)}
+.sq .qm{align-items:center}.sq .smk{margin-left:auto;font-size:12.5px}
+.stt{font-weight:600}.stt.right{color:var(--okL)}.stt.wrong{color:var(--badL)}
+.sq .pst{white-space:pre-line}
+.po.ro{cursor:default}.po.ro:hover{background:var(--card);border-color:var(--line)}.po.ro.ok:hover{background:var(--okB);border-color:var(--okL)}.po.ro.bad:hover{background:var(--badB);border-color:var(--badL)}
+.po .tag{margin-left:auto;padding-left:10px;font-style:normal;font-size:12px;font-weight:600;white-space:nowrap;align-self:center}
+.po.ok .tag{color:var(--okL)}.po.bad .tag{color:var(--badL)}
+.omp{display:block;color:var(--mute);font-size:12.5px;margin-top:2px}
+@media(max-width:520px){.po.ro{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px}.po .tag{grid-column:2;margin:2px 0 0;padding:0;align-self:start}.sflt button{padding-inline:9px}}
+.rv{display:grid;gap:8px;margin-top:14px;padding:14px;background:var(--soft);border-radius:10px;align-content:start}
+.sqb{display:flex;flex-direction:column}.sqb .rv{order:-1}.sqb .sqs{margin-top:14px}
+@media(min-width:900px){.sqb{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:22px;align-items:start;margin-top:14px}.sqb.one{grid-template-columns:minmax(0,1fr)}
+  .sqb .rv{order:0;margin-top:0;position:sticky;top:72px}.sqb .sqs{margin-top:0;border-top:0;padding-top:0}.sqb .rv textarea{min-height:180px}}
+
+.rvh{display:flex;justify-content:space-between;align-items:center}
+.rv .sel{color:var(--ink);font-weight:600;font-size:13.5px}.rv select,.rv textarea{width:100%}.rv [data-ssaved]{min-height:1.2em;font-size:12.5px}
+.flab{font-size:14px;display:block;margin-bottom:6px}.ck1{display:flex!important;grid-template-columns:none!important;align-items:center;gap:8px!important;color:var(--ink)!important}.ck1 input{width:17px!important;height:17px;accent-color:var(--pri)}
+#v-sfg .lgr span{white-space:nowrap}#v-sfg .prw:not(.rsn){grid-template-columns:96px minmax(0,1fr) 92px}#v-sfg .prw .n{white-space:nowrap}
+.skp{border:1px solid var(--line);border-radius:10px;padding:12px 14px}.skp p{margin:4px 0 10px}.skp .qc{width:36px;height:36px}.skp .qc:disabled{cursor:default;opacity:.8}
+.sor{align-self:center;color:var(--mute);font-size:13px;padding:0 2px}
+.rlist{display:grid;gap:6px}.rrow{display:grid;grid-template-columns:minmax(0,1fr) 28px auto;gap:8px;align-items:center}.rrow small{color:var(--mute);text-align:right;font-variant-numeric:tabular-nums}
 </style>
 <div id="modal"></div>
 <div class="toast" id="toast" role="status"></div>
@@ -409,7 +466,8 @@ const SECS=Object.fromEntries(Object.entries(BANK).map(([p,b])=>[p,b.s]));
 /* ---------- state ---------- */
 const KEY='upsc-tracker-v1',UKEY='upsc-tracker-ui-v1';
 let canStore=true;
-const blank=()=>({v:1,log:{prelims:{},mains:{}},tests:{prelims:[],mains:[]},ans:{},custom:[],time:{entries:[],timer:null},goals:{},pre:{},demo:false});
+const SFG_REASONS=[['r1','Concept not clear'],['r2','Did not know the fact'],['r3','Knew it but forgot'],['r4','Silly mistake or misread'],['r5','Elimination went wrong'],['r6','Confused between two options'],['r7','Overthinking or changed answer'],['r8','Guessed'],['r9','Never studied this topic'],['r10','Ran out of time']].map(([id,n])=>({id,n}));
+const blank=()=>({v:1,log:{prelims:{},mains:{}},tests:{prelims:[],mains:[]},ans:{},custom:[],time:{entries:[],timer:null},goals:{},pre:{},sfg:{tests:[],notes:{},reasons:SFG_REASONS.map(r=>({...r}))},demo:false});
 const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const DAYRE=/^\d{4}-\d{2}-\d{2}$/;
 function normLog(l){const out={};if(!isObj(l))return out;for(const[k,d]of Object.entries(l)){if(!DAYRE.test(k)||!isObj(d))continue;const r={};for(const[p,v]of Object.entries(d)){const n=Math.round(num(v));if(n>0)r[String(p)]=n}if(Object.keys(r).length)out[k]=r}return out}
@@ -427,18 +485,28 @@ function normPre(p){const out={};if(!isObj(p))return out;
     const r=num(x.r)>0?num(x.r):0;
     if(at.length||qa||oa)out[id]=r?{at,qa,oa,u:typeof x.u==='string'?x.u:'',r}:{at,qa,oa,u:typeof x.u==='string'?x.u:''}}
   return out}
+function normSfg(x){const D=SFG_REASONS.map(r=>({...r}));if(!isObj(x))return{tests:[],notes:{},reasons:D};const seen=new Set();
+  const tests=(Array.isArray(x.tests)?x.tests:[]).filter(t=>isObj(t)&&typeof t.id==='string'&&/^sfg-[a-z0-9]{3,30}$/.test(t.id)&&!seen.has(t.id)&&seen.add(t.id)).map(t=>{const n=Math.max(0,Math.min(400,Math.round(num(t.n))));
+    const str=(v,re,fill)=>{v=typeof v==='string'?v:'';let o='';for(let i=0;i<n;i++){const c=v[i]||fill;o+=re.test(c)?c:fill}return o};
+    return{id:t.id,name:String(t.name||'SFG test').slice(0,200),date:DAYRE.test(t.date)?t.date:today(),subj:/^p_[a-z]{2,12}$/.test(t.subj)?t.subj:'p_others',n,
+      a:str(t.a,/[abcd]/,'a'),m:str(t.m,/[abcd-]/,'-'),d:str(t.d,/[EMH-]/,'-'),fp:String(t.fp||'').slice(0,40),up:typeof t.up==='string'?t.up.slice(0,40):''}}).filter(t=>t.n>0);
+  const notes={};if(isObj(x.notes))for(const[id,o]of Object.entries(x.notes)){if(!/^sfg-[a-z0-9]{3,30}$/.test(id)||!isObj(o))continue;const r={};
+    for(const[k,v]of Object.entries(o)){if(!/^\d{1,3}$/.test(k)||!isObj(v))continue;const y={};if(typeof v.r==='string'&&v.r)y.r=v.r.slice(0,40);if(typeof v.t==='string'&&v.t)y.t=v.t.slice(0,20000);if(typeof v.u==='string')y.u=v.u.slice(0,40);if(y.r||y.t)r[k]=y}
+    if(Object.keys(r).length)notes[id]=r}
+  const rs=new Set(),reasons=Array.isArray(x.reasons)?x.reasons.filter(r=>isObj(r)&&typeof r.id==='string'&&r.id&&typeof r.n==='string'&&r.n.trim()&&!rs.has(r.id)&&rs.add(r.id)).map(r=>({id:r.id.slice(0,40),n:r.n.trim().slice(0,80)})):D;
+  return{tests,notes,reasons}}
 function norm(o){const b=blank();if(!isObj(o))return b;
   const tests=a=>Array.isArray(a)?a.filter(isObj).map(t=>({id:String(t.id||uid()),name:String(t.name||'Test'),paper:String(t.paper||''),date:DAYRE.test(t.date)?t.date:today(),marks:num(t.marks),outOf:num(t.outOf)>0?num(t.outOf):250})):[];
   const custom=Array.isArray(o.custom)?o.custom.filter(c=>isObj(c)&&c.q).map(c=>({id:String(c.id||'c-'+uid()),paper:String(c.paper||'gs1'),year:Math.round(num(c.year))||new Date().getFullYear(),marks:num(c.marks),q:String(c.q),topic:String(c.topic||''),case:!!c.case})):[];
   const entries=Array.isArray(o.time?.entries)?o.time.entries.filter(e=>isObj(e)&&num(e.end)>num(e.start)&&num(e.start)>0).map(e=>({id:String(e.id||uid()),subj:String(e.subj||'others'),start:num(e.start),end:num(e.end),note:String(e.note||'')})):[];
   const tm=o.time?.timer,timer=isObj(tm)&&num(tm.start)>0?{subj:String(tm.subj||'others'),start:num(tm.start),note:String(tm.note||'')}:null;
   return{v:1,log:{prelims:normLog(o.log?.prelims),mains:normLog(o.log?.mains)},tests:{prelims:tests(o.tests?.prelims),mains:tests(o.tests?.mains)},
-    ans:normAns(o.ans),custom,time:{entries,timer},goals:normGoals(o.goals),pre:normPre(o.pre),demo:!!o.demo}}
+    ans:normAns(o.ans),custom,time:{entries,timer},goals:normGoals(o.goals),pre:normPre(o.pre),sfg:normSfg(o.sfg),demo:!!o.demo}}
 function load(){try{const r=localStorage.getItem(KEY);return r?norm(JSON.parse(r)):blank()}catch(e){canStore=false;return blank()}}
 let S=load();
-let U={tab:'progress',lastMain:'progress',time:{view:'year',anchor:today(),date:today(),gf:'all',hf:'all',pie:'subj',per:'7',last:'polity'},mains:{gp:'all',hp:'all',tp:'all',view:'year',anchor:today(),date:today()},pyq:{paper:'gs1',year:'all',status:'all',sec:'all',search:''},pre:{year:'',subj:'all',status:'all',search:'',exOpen:true}};
-try{const u=JSON.parse(localStorage.getItem(UKEY)||'null');if(u){if(u.lastMain==='pyqs')U.lastMain='pyqs';for(const k of ['mains','pyq','time','pre'])Object.assign(U[k],u[k]||{});U.time.anchor=today();U.time.date=today();U.mains.anchor=today();U.mains.date=today();}}catch(e){}
-function saveUI(){try{localStorage.setItem(UKEY,JSON.stringify({lastMain:U.lastMain,mains:{gp:U.mains.gp,hp:U.mains.hp,tp:U.mains.tp,view:U.mains.view},pyq:U.pyq,pre:U.pre,time:{mode:U.time.mode,last_m:U.time.last_m,last_p:U.time.last_p,view:U.time.view,gf:U.time.gf,hf:U.time.hf,pie:U.time.pie,per:U.time.per,last:U.time.last}}))}catch(e){}}
+let U={tab:'progress',lastMain:'progress',time:{view:'year',anchor:today(),date:today(),gf:'all',hf:'all',pie:'subj',per:'7',last:'polity'},mains:{gp:'all',hp:'all',tp:'all',view:'year',anchor:today(),date:today()},pyq:{paper:'gs1',year:'all',status:'all',sec:'all',search:''},pre:{year:'',subj:'all',status:'all',search:'',exOpen:true},sfg:{open:null,f:'wrong',q:null,subj:'all',asubj:'all',lastSubj:'p_polity',exOpen:true}};
+try{const u=JSON.parse(localStorage.getItem(UKEY)||'null');if(u){if(u.lastMain==='pyqs')U.lastMain='pyqs';if(u.lastPre==='sfg')U.lastPre='sfg';for(const k of ['mains','pyq','time','pre','sfg'])Object.assign(U[k],u[k]||{});U.time.anchor=today();U.time.date=today();U.mains.anchor=today();U.mains.date=today();}}catch(e){}
+function saveUI(){try{localStorage.setItem(UKEY,JSON.stringify({lastMain:U.lastMain,lastPre:U.lastPre,sfg:{open:U.sfg.open,f:U.sfg.f,q:U.sfg.q,subj:U.sfg.subj,asubj:U.sfg.asubj,lastSubj:U.sfg.lastSubj,exOpen:U.sfg.exOpen},mains:{gp:U.mains.gp,hp:U.mains.hp,tp:U.mains.tp,view:U.mains.view},pyq:U.pyq,pre:U.pre,time:{mode:U.time.mode,last_m:U.time.last_m,last_p:U.time.last_p,view:U.time.view,gf:U.time.gf,hf:U.time.hf,pie:U.time.pie,per:U.time.per,last:U.time.last}}))}catch(e){}}
 let SYNC=null;
 function saveLocal(){LC=null;TCc=null;try{localStorage.setItem(KEY,JSON.stringify(S));canStore=true;return true}catch(e){canStore=false;return false}}
 function save(){
@@ -510,15 +578,15 @@ $('#modal').addEventListener('click',e=>{if(e.target.classList.contains('ov')||e
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const top=document.querySelector('body>.ov');if(top){top.remove();return}if($('#modal').innerHTML)closeModal()});
 
 /* ---------- tabs ---------- */
-function setTab(t,push){if(t==='mains')t=U.lastMain||'progress';if(!['prelims','progress','pyqs','time'].includes(t))t='progress';U.tab=t;
-  const top=t==='progress'||t==='pyqs'?'mains':t;if(top==='mains'){U.lastMain=t;saveUI()}
+function setTab(t,push){if(t==='mains')t=U.lastMain||'progress';if(t==='pre')t=U.lastPre||'prelims';if(!['prelims','sfg','progress','pyqs','time'].includes(t))t='progress';U.tab=t;
+  const top=t==='progress'||t==='pyqs'?'mains':t==='sfg'||t==='prelims'?'prelims':t;if(top==='mains'){U.lastMain=t;saveUI()}if(top==='prelims'){U.lastPre=t;saveUI()}
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===top));
-  $('#subnav').hidden=top!=='mains';document.querySelectorAll('#subnav [data-sub]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sub===t));
-  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===({pyqs:'v-pyqs',time:'v-time',prelims:'v-prelims'}[t]||'v-mains')));
+  $('#subnav').hidden=top!=='mains';$('#subnavP').hidden=top!=='prelims';document.querySelectorAll('.subnav [data-sub]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sub===t));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===({pyqs:'v-pyqs',time:'v-time',prelims:'v-prelims',sfg:'v-sfg'}[t]||'v-mains')));
   if(push&&location.hash!=='#'+t){try{history.replaceState(null,'','#'+t)}catch(e){location.hash=t}}
   render();}
-document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab,true)});
-$('#subnav').addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(b){setTab(b.dataset.sub,true);scrollTo({top:0})}});
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab==='prelims'?'pre':b.dataset.tab,true)});
+document.querySelectorAll('.subnav').forEach(n=>n.addEventListener('click',e=>{const b=e.target.closest('[data-sub]');if(b){setTab(b.dataset.sub,true);scrollTo({top:0})}}));
 addEventListener('hashchange',()=>setTab(location.hash.slice(1)));
 
 /* =====================================================
@@ -1170,6 +1238,541 @@ function buildPrePdf(J,data){
 /*PEXPORT-END*/
 
 /* =====================================================
+   SFG ANALYSIS: ForumIAS test papers, read from the result PDF
+   ===================================================== */
+/* ---------- SFG paper reader ----------
+   Turns a ForumIAS "Question based analysis" PDF (the page printed to PDF)
+   into one test object. Every reader ("engine") returns the same shape, so
+   swapping the built-in reader for an AI model later means adding one engine
+   below and nothing else: the review screen, storage, analysis and export
+   only ever see this shape.
+
+   Test shape (schema version 1):
+   { name:   'SFG 2027 | Level 1 - Test 1',
+     printed:'2026-12-21' or '',                 // date printed in the PDF header
+     qs: [ { n: 1,                               // question number
+             q: 'Which of the following …\n1. …',// question text ("\n" = line break)
+             o: ['…','…','…','…'],               // options a–d
+             a: 'c',                             // correct option
+             my:'c' | 'b' | '',                  // your answer; '' = not attempted
+             d: 'E' | 'M' | 'H' | '',            // difficulty shown on the paper
+             mp:30.08 | null,                    // % who marked the same wrong option as you
+             x: 'Option c is the correct answer …' } ],
+     warn: ['Q.12: …'] }                         // anything the reader was unsure of
+*/
+const SFG=(()=>{
+  const DIFF={EASY:'E',MEDIUM:'M',MODERATE:'M',HARD:'H',DIFFICULT:'H',TOUGH:'H'};
+  const LET='abcd';
+
+  /* 1. PDF -> positioned words (pdf.js) */
+  async function readPdf(data,lib,onPage){
+    const doc=await lib.getDocument({data,isEvalSupported:false}).promise,pages=[];
+    for(let i=1;i<=doc.numPages;i++){const pg=await doc.getPage(i),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
+      pages.push({w:vp.width,h:vp.height,items:tc.items.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str,x:t.transform[4],y:vp.height-t.transform[5],w:t.width,h:t.height||Math.abs(t.transform[3])}))});
+      pg.cleanup();if(onPage)onPage(i,doc.numPages)}
+    await doc.destroy();return pages}
+
+  /* 2. positioned words -> test (built-in reader) */
+  const HEAD=/^\d{1,2}\/\d{1,2}\/\d{4},?\s+\d{1,2}:\d{2}/,FOOT=/^(https?:\/\/|\d+\/\d+$)/;
+  function lines(pages,qx){
+    const out=[];
+    pages.forEach((pg,pi)=>{
+      let it=pg.items.slice();
+      /* page header (print date + site title) and footer (address + page count) */
+      const top=it.filter(t=>t.y<60&&HEAD.test(t.s.trim())).map(t=>t.y),bot=it.filter(t=>t.y>pg.h-60&&FOOT.test(t.s.trim())).map(t=>t.y);
+      it=it.filter(t=>!top.some(y=>Math.abs(t.y-y)<1.5)&&!bot.some(y=>Math.abs(t.y-y)<1.5));
+      const anchor=t=>qx!=null&&/^[1-4]$/.test(t.s.trim())&&t.x>qx+6&&t.x<qx+26;
+      const badge=t=>qx!=null&&DIFF[t.s.trim().toUpperCase()]&&t.x>qx+140&&t.s.trim()===t.s.trim().toUpperCase();
+      for(const t of it)if(anchor(t))out.push({p:pi,y:t.y,x:t.x,kind:'opt',n:+t.s.trim(),t:t.s.trim()});
+        else if(badge(t))out.push({p:pi,y:t.y,x:t.x,kind:'badge',t:t.s.trim().toUpperCase()});
+      const rest=it.filter(t=>!anchor(t)&&!badge(t)).sort((a,b)=>a.y-b.y||a.x-b.x);
+      let cur=null;
+      for(const t of rest){if(cur&&Math.abs(t.y-cur.y)<=1.2){cur.parts.push(t)}else{cur={p:pi,y:t.y,parts:[t],kind:'text'};out.push(cur)}}
+    });
+    for(const l of out)if(l.kind==='text'){l.parts.sort((a,b)=>a.x-b.x);l.x=l.parts[0].x;
+      let s='';for(let i=0;i<l.parts.length;i++){const a=l.parts[i-1],b=l.parts[i];s+=(a&&b.x-(a.x+estW(a))>1.5&&!/\s$/.test(s)?' ':'')+b.s}
+      l.t=s.replace(/\s+/g,' ').trim()}
+    return out.sort((a,b)=>a.p-b.p||a.y-b.y||a.x-b.x)}
+  const estW=t=>t.w!=null?t.w:t.s.length*t.h*0.5;
+
+  function join(ls){let s='';
+    for(const l of ls){const t=l.t;if(!t)continue;
+      if(!s)s=t;else if(/[-‐]$/.test(s)&&/^[a-z]/.test(t)&&!/\s[-‐]$/.test(s))s+=t;else if(/—$/.test(s)||/^—/.test(t))s+=t;else s+=' '+t}
+    return s.trim()}
+
+  /* put back the line breaks the web page had: numbered statements, "Statement 1:", list tables, the closing question */
+  const PRE_OK=/[.?:;!”"’')\]]/,NOUN=/\b(?:Articles?|Art|Sections?|Parts?|Schedules?|Clauses?|Nos?|Rs|Lists?|Statements?|Pairs?|Options?|Para|Items?|Pages?|Chapters?|Entry|Entries|Rules?|Amendments?|Acts?|Phases?|Levels?|Tests?|Q|Figures?|Tables?|Grade|Class|Plan|Model|Version)$/i;
+  function seqAt(s,labels,from,guardFollow){const at=[];let pos=from;
+    for(const k of labels){let found=-1;const re=new RegExp(`${k.replace('.','\\.')}\\.(?=\\s*[A-Z“"‘'(\\[])`,'g');re.lastIndex=pos;let m;
+      while((m=re.exec(s))){const i=m.index,pre=s.slice(0,i).replace(/\s+$/,''),c=pre.slice(-1),gap=pre.length<i;
+        const num=/^\d/.test(k),rom=/^[IVX]+$/.test(k),ok=!pre||PRE_OK.test(c)||(/[A-Za-z]/.test(c)&&!gap&&num)||(gap&&/[A-Za-z]/.test(c)&&(num||rom?!NOUN.test(pre):guardFollow&&!/\b(?:Dr|Mr|Mrs|Ms|St|Sr|Jr|[A-Z])\.?$/.test(pre)));
+        if(ok&&!(guardFollow&&/^[A-Z]\.\s*[A-Z]\.\s/.test(s.slice(i)))){found=i;break}}
+      if(found<0)break;at.push(found);pos=found+k.length+1}
+    return at}
+  function fmtQ(s){
+    s=s.replace(/([a-z)\]”"’'])\.([A-Z“"‘])/g,'$1. $2');
+    const cut=new Set(),table=/\bList[\s-]*I\b/.test(s)&&/\bList[\s-]*II\b/.test(s);
+    const nums=seqAt(s,['1','2','3','4','5','6','7','8','9'],0,table);
+    if(nums.length>=2)nums.forEach(i=>cut.add(i));
+    const rom=seqAt(s,['I','II','III','IV','V','VI'],0,false);
+    if(rom.length>=2)rom.forEach(i=>cut.add(i));
+    let lets=[];if(table){lets=seqAt(s,['A','B','C','D','E'],0,true);if(lets.length>=2)lets.forEach(i=>cut.add(i));else lets=[]}
+    const st=[...s.matchAll(/Statement[\s-]*(?:\d+|I{1,3}|IV|V)\s*[:.–-]/g)].map(m=>m.index);
+    if(st.length>=2)st.forEach(i=>cut.add(i));
+    for(const m of s.matchAll(/(?:Assertion|Reason)\s*\([AR]\)\s*:/g))cut.add(m.index);
+    const hd=/List[\s-]*I\s*(\([^)]*\))?\s*List[\s-]*II\s*(\([^)]*\))?/.exec(s);if(hd&&table)cut.add(hd.index);
+    const code=/\bCode[s]?\s*:\s*A\s+B\s+C\s+D/.exec(s);if(code&&table)cut.add(code.index);
+    const last=cut.size?Math.max(...cut):-1;
+    if(last>=0&&!(code&&table)){
+      const tail=/(Select the (?:correct )?answer|Which (?:of the|one of the|among the)|How many of the|Choose the correct|In the light of|What is the correct|With reference to the above|As per the)/g;tail.lastIndex=last+3;const m=tail.exec(s);
+      if(m)cut.add(m.index);
+      else if(/[?:]\s*$/.test(s)){const seg=s.slice(last);let k=-1;for(const mm of seg.matchAll(/[.!”"’]\s*(?=[A-Z])/g))if(mm.index>2)k=mm.index+mm[0].length;if(k>0)cut.add(last+k)}}
+    const at=[...cut].filter(i=>i>0).sort((a,b)=>a-b);
+    if(!at.length)return s;
+    let parts=[],prev=0;for(const i of at){parts.push(s.slice(prev,i).trim());prev=i}parts.push(s.slice(prev).trim());
+    parts=parts.filter(Boolean);
+    /* the closing question often sticks to the last item of a list */
+    const kind=p=>/^\d+\.\s/.test(p)?'n':/^[IVX]+\.\s/.test(p)?'r':/^Statement/.test(p)?'s':/^[A-E]\.\s/.test(p)?'l':'';
+    const TAIL=/(Select the (?:correct )?answer|Which (?:of the|one of the|among the)|How many of the|Choose the correct|In the light of|What is the correct|With reference to the above|As per the)/;
+    for(let i=0;i<parts.length;i++){const k=kind(parts[i]);if(!k||kind(parts[i+1]||'')===k)continue;
+      const m=TAIL.exec(parts[i].slice(4));if(m){const j=4+m.index;parts.splice(i,1,parts[i].slice(0,j).trim(),parts[i].slice(j).trim());i++}}
+    /* a two-column list: put "A. …" and "1. …" on one row */
+    if(table&&lets.length>=2){const out=[];for(let i=0;i<parts.length;i++){const p=parts[i],n=parts[i+1];
+        if(/^[A-E]\.\s/.test(p)&&n&&/^[1-9]\.\s/.test(n)){out.push(p+' | '+n);i++}else out.push(p.replace(/^(List[\s-]*I\s*(?:\([^)]*\))?)\s*(List[\s-]*II)/,'$1 | $2'))}
+      parts=out}
+    return parts.join('\n')}
+  function fmtX(s){
+    s=s.replace(/^Exp\s*:?\s*\)?\s*/i,'').replace(/([a-z)\]”"’'])\.([A-Z“"‘])/g,'$1. $2');
+    const RE=/(?:(?:Option|Statement|Pair|Assertion|Reason)\s*\(?[a-dA-D1-9IV]{1,3}\)?\s*(?:is|are)\s+(?:the\s+)?(?:not\s+)?(?:in)?(?:correct|wrong|true|false|right)(?:ly)?\b|List[\s-]*I\s*\([A-E]\)\s*match|Hence,?\s+(?:the\s+)?correct answer|Knowledge Base\s*:)/gi;
+    let out='',prev=0,m;
+    while((m=RE.exec(s))){const i=m.index;if(!i)continue;const pre=s.slice(0,i),c=pre.replace(/\s+$/,'').slice(-1),glued=!/\s$/.test(pre);
+      if(glued||/[.:;!?)\]”"’]/.test(c)){out+=s.slice(prev,i).replace(/\s+$/,'')+'\n';prev=i}}
+    return(out+s.slice(prev)).replace(/\n{2,}/g,'\n').trim()}
+  function keyFromX(x){const m=/option\s*\(?([a-d])\)?\s*is\s+the\s+correct\s+answer/i.exec(x)||/correct\s+answer\s+is\s*:?\s*\(?\s*([a-d])\s*\)/i.exec(x)||/answer\s*:\s*\(\s*([a-d])\s*\)/i.exec(x);return m?m[1].toLowerCase():''}
+
+  function parsePages(pages){
+    const warn=[];
+    let qx=null;
+    for(const pg of pages){const t=pg.items.find(t=>/^Q\.\s*1\s*\)/.test(t.s.trim()));if(t){qx=t.x;break}}
+    if(qx==null)return{name:'',printed:'',qs:[],warn:['No questions found. Is this the "Question based analysis" page saved as a PDF?']};
+    const L=lines(pages,qx);
+    /* header: test name and print date */
+    let name='',printed='';
+    for(const l of L){const m=l.kind==='text'&&/Result and Analytics\s*:\s*(.+)/i.exec(l.t);if(m){name=m[1].trim();break}}
+    const p0=pages[0].items.find(t=>t.y<60&&HEAD.test(t.s.trim()));
+    if(p0){const m=/^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(p0.s.trim());if(m)printed=`${m[3]}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`}
+    /* split into questions */
+    const QRE=/^Q\.\s*(\d+)\s*\)\s*/;const blocks=[];let cur=null;
+    for(const l of L){
+      if(l.kind==='text'&&QRE.test(l.t)&&Math.abs(l.x-qx)<4){cur={n:+QRE.exec(l.t)[1],ls:[{...l,t:l.t.replace(QRE,'')}]};blocks.push(cur);continue}
+      if(l.kind==='text'&&/^(Center Locations|Get the app|Follow us|Copyright @)/i.test(l.t)){cur=null;continue}
+      if(cur)cur.ls.push(l)}
+    const qs=[];
+    for(const b of blocks){
+      const W=m=>warn.push(`Q.${b.n}: ${m}`);
+      let ph='stem';const stem=[],ex=[],anchors=[],otext=[];let diff='',right=null,marked=null;
+      for(const l of b.ls){
+        if(l.kind==='badge'){if(ph==='stem'||ph==='opts')diff=DIFF[l.t]||'';else if(ph==='ex')ex.push({...l,t:l.t});continue}
+        if(ph!=='ex'&&l.kind==='text'&&/^My Surety\s*:/i.test(l.t)){ph='opts';continue}   /* the surety line only marks where the options start */
+        if(ph!=='ex'&&l.kind==='text'&&/^Explanation\s*:?\s*$/i.test(l.t)){ph='ex';continue}
+        if(ph==='stem'&&l.kind==='opt')ph='opts';
+        if(ph==='stem'){stem.push(l);continue}
+        if(ph==='opts'){
+          if(l.kind==='opt'){anchors.push(l);continue}
+          const r=/^([\d.]+)\s*%\s*Got it right$/i.exec(l.t),k=/^([\d.]+)\s*%\s*marked this$/i.exec(l.t);
+          if(r){right={y:l.p*1e5+l.y,v:+r[1]};continue}
+          if(k){if(marked)W('more than one "marked this" line');else marked={y:l.p*1e5+l.y,v:+k[1]};continue}
+          if(l.x>=qx+20)otext.push(l);else stem.push(l);continue}
+        ex.push(l)}
+      /* options: text lines form one cluster per option box (a box can be split by a page break);
+         each cluster belongs to the option number printed inside it */
+      const A=anchors.map(a=>({n:a.n,p:a.p,y:a.y,ls:[]}));
+      if(A.map(a=>a.n).join('')!=='1234')W(`found options ${A.map(a=>a.n).join(',')||'none'} (expected 1–4)`);
+      const C=[];for(const l of otext){const c=C[C.length-1],gap=Math.max(9,(l.parts[0].h||7)*2.2);
+        if(c&&c.p===l.p&&l.y-c.y1<=gap){c.ls.push(l);c.y1=l.y}else C.push({p:l.p,y0:l.y,y1:l.y,ls:[l],a:[]})}
+      for(const a of A){let best=null,bd=1e9;for(const c of C){if(c.p!==a.p)continue;const d=a.y<c.y0?c.y0-a.y:a.y>c.y1?a.y-c.y1:0;if(d<bd){bd=d;best=c}}
+        if(best&&bd<=12)best.a.push(a);else W(`option ${a.n} has no text`)}
+      for(let i=0;i<C.length;i++){const c=C[i];if(c.a.length)continue;
+        const pv=C[i-1],nx=C[i+1],firstOnPage=!pv||pv.p!==c.p,lastOnPage=!nx||nx.p!==c.p;
+        const to=firstOnPage&&pv&&pv.p===c.p-1&&pv.a.length?pv:lastOnPage&&nx&&nx.p===c.p+1&&nx.a.length?nx:null;
+        if(to){to.ls.push(...c.ls)}else{let best=null,bd=1e9;for(const a of A){const d=Math.abs((a.p-c.p)*1e4+a.y-c.y0);if(d<bd){bd=d;best=a}}
+          if(best){W('an option line had no number next to it; attached it to the nearest option');best.ls.push(...c.ls)}}}
+      for(const c of C){if(c.a.length>1)W('two option numbers share one box');if(c.a.length)c.a[0].ls.push(...c.ls)}
+      const o=[0,1,2,3].map(i=>{const a=A.find(a=>a.n===i+1);return a?join(a.ls.sort((p,q)=>p.p-q.p||p.y-q.y)):''});
+      o.forEach((t,i)=>{if(!t)W(`option ${LET[i]} is empty`)});
+      const gy=a=>a.p*1e5+a.y,above=m=>{if(!m)return'';let best=null;for(const a of A)if(gy(a)<m.y&&(!best||gy(a)>gy(best)))best=a;return best?LET[best.n-1]:''};
+      const x=fmtX(join(ex)),xk=keyFromX(x);
+      let a=above(right);
+      if(!a){if(xk){a=xk;W('the answer key mark was missing; took the answer from the explanation')}else W('could not find the correct answer')}
+      else if(xk&&xk!==a)W(`the paper marks option ${a} correct but the explanation says ${xk}`);
+      let my='';
+      if(marked){my=above(marked);if(!my)W('could not tell which option you marked');else if(my===a)W('your marked option is also the correct one')}
+      else my=a;   /* unmarked: counted as right until you mark it not attempted on the check screen */
+      const q=fmtQ(join(stem));if(!q)W('question text is empty');if(!x)W('no explanation');
+      qs.push({n:b.n,q,o,a,my,d:diff,mp:marked?marked.v:null,x})}
+    qs.sort((p,q)=>p.n-q.n);
+    qs.forEach((q,i)=>{if(q.n!==i+1)warn.push(`question numbers jump to Q.${q.n} after Q.${i}`)});
+    const seen=new Set();for(const q of qs){if(seen.has(q.n))warn.push(`Q.${q.n} appears twice`);seen.add(q.n)}
+    if(!qs.length)warn.push('No questions found.');
+    return{name,printed,qs,warn}}
+
+  /* 3. shape check, used for every engine */
+  function clean(t){
+    const s=v=>typeof v==='string'?v:'',n=v=>v==null||v===''||!isFinite(+v)?null:+v;
+    const qs=(Array.isArray(t&&t.qs)?t.qs:[]).map(q=>({n:Math.round(+q.n)||0,q:s(q.q),o:[0,1,2,3].map(i=>s((q.o||[])[i])),a:/^[abcd]$/.test(q.a)?q.a:'',my:/^[abcd]$/.test(q.my)?q.my:'',d:/^[EMH]$/.test(q.d)?q.d:'',mp:n(q.mp),x:s(q.x)})).filter(q=>q.n>0);
+    return{name:s(t&&t.name).slice(0,200),printed:/^\d{4}-\d{2}-\d{2}$/.test(t&&t.printed)?t.printed:'',qs,warn:Array.isArray(t&&t.warn)?t.warn.map(String):[]}}
+
+  /* 4. engines */
+  const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+  async function pdfjs(){if(typeof window==='undefined')throw new Error('no window');
+    if(!window.pdfjsLib){await loadScript(PDFJS+'pdf.min.js');window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js'}
+    return window.pdfjsLib}
+  /* An AI engine (Claude or another model) gets the same words the built-in
+     reader sees and must answer with the test shape above as JSON. It needs a
+     small server function holding the API key (for example /api/sfg on Vercel);
+     set AI.endpoint to its address to switch it on. Nothing is sent anywhere
+     while the endpoint is empty. */
+  const AI={endpoint:'',prompt:'Read this ForumIAS test analysis. Return only JSON: {"name","printed","qs":[{"n","q","o":[4 options],"a":"a-d","my":"a-d or empty if not attempted","d":"E|M|H","mp","x"}]}. Copy text exactly; do not correct or summarise it.'};
+  const ENGINES={
+    layout:{label:'Built-in reader',async run(buf,onPage){return parsePages(await readPdf(buf,await pdfjs(),onPage))}},
+    ai:{label:'AI reader',async run(buf,onPage){
+      const pages=await readPdf(buf,await pdfjs(),onPage),text=pages.map(p=>p.items.map(t=>t.s).join(' ')).join('\n\n');
+      const r=await fetch(AI.endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:AI.prompt,text})});
+      if(!r.ok)throw new Error('AI reader: '+r.status);return await r.json()}}};
+  async function read(buf,onPage){const e=AI.endpoint?ENGINES.ai:ENGINES.layout;return clean(await e.run(buf,onPage))}
+
+  return{read,readPdf,parsePages,clean,fmtQ,fmtX,ENGINES,AI}
+})();
+if(typeof module!=='undefined')module.exports=SFG;
+
+const SFG_SUBJ=[['p_polity','Polity'],['p_eco','Economy'],['p_st','Science & Tech'],['p_env','Environment'],['p_geo','Geography'],['p_modhist','Modern History'],['p_art','Art & Culture'],['p_ca','Current Affairs'],['p_others','Others']];
+const sfgSubjName=id=>(SFG_SUBJ.find(s=>s[0]===id)||[0,'Others'])[1];
+const SFG_ST={right:'Right',wrong:'Wrong',skip:'Not attempted'};
+const SFG_DIFF={E:'Easy',M:'Medium',H:'Hard'};
+const sfgQs=(t,i)=>t.m[i]==='-'?'skip':t.m[i]===t.a[i]?'right':'wrong';
+function sfgStat(t){let r=0,w=0,u=0;for(let i=0;i<t.n;i++){const s=sfgQs(t,i);if(s==='right')r++;else if(s==='wrong')w++;else u++}
+  const mk=2*r-2/3*w,max=2*t.n;return{r,w,u,mk,max,pct:max?mk/max*100:0,acc:r+w?r/(r+w)*100:null,att:t.n?(r+w)/t.n*100:0}}
+const f2=n=>(Math.round(n*100)/100).toFixed(2).replace(/\.?0+$/,'');
+const sfgTests=()=>S.sfg.tests.slice().sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.up<b.up?-1:a.up>b.up?1:0));
+const sfgT=id=>S.sfg.tests.find(t=>t.id===id)||null;
+const sfgNote=(id,n)=>(S.sfg.notes[id]||{})[n]||null;
+const sfgReason=id=>S.sfg.reasons.find(r=>r.id===id)||null;
+const sfgReviewed=(t,i)=>{const x=sfgNote(t.id,i+1);return!!(x&&(x.r||x.t))};
+
+/* paper text: IndexedDB on this device, a copy in the account */
+const PAPERS=new Map();
+async function sfgPaper(id){if(PAPERS.has(id))return PAPERS.get(id);let d=await kvGet('sfg:'+id);
+  if(!d&&SYNC.active())d=await SYNC.fetchPaper(id);
+  if(d&&Array.isArray(d.qs)){PAPERS.set(id,d);return d}return null}
+async function sfgStore(id,d){PAPERS.set(id,d);await kvSet('sfg:'+id,d);const up=(await kvGet('sfgup'))||{};up[id]=1;await kvSet('sfgup',up);SYNC.kick()}
+async function sfgForget(id){PAPERS.delete(id);await kvDel('sfg:'+id);const up=(await kvGet('sfgup'))||{};delete up[id];await kvSet('sfgup',up);
+  const del=(await kvGet('sfgdel'))||{};del[id]=1;await kvSet('sfgdel',del);SYNC.kick()}
+const sfgFp=r=>{let h=5381;const s=r.name+'|'+r.qs.map(q=>q.n+q.q+q.o.join('|')).join('#');for(let i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;return(h>>>0).toString(36)+'-'+r.qs.length};
+
+/* ---------- upload: read the PDF, show what was found, save ---------- */
+function sfgUpload(){const inp=document.createElement('input');inp.type='file';inp.accept='application/pdf,.pdf';
+  inp.addEventListener('change',async()=>{const f=inp.files&&inp.files[0];if(!f)return;
+    if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf'){toast('Choose the PDF of the test analysis');return}
+    if(f.size>60*1024*1024){toast('That PDF is larger than 60 MB');return}
+    openModal(`<div class="mh"><h3>Reading the paper</h3></div><p class="sub" data-sprog>Opening ${esc(f.name)}…</p><div class="big"><i data-sbar style="width:4%"></i></div>`);
+    onClose=()=>false;
+    let res;
+    try{const buf=new Uint8Array(await f.arrayBuffer());
+      res=await SFG.read(buf,(i,n)=>{const p=$('#modal [data-sprog]'),b=$('#modal [data-sbar]');if(p)p.textContent=`Reading page ${i} of ${n}…`;if(b)b.style.width=Math.max(4,i/n*100)+'%'})}
+    catch(e){console.warn(e);onClose=null;closeModal(true);
+      ask(/password/i.test(String(e&&e.message))?'This PDF is password-protected. Save it again without a password and upload that copy.':'Could not read this PDF. Check your connection (the reader loads the first time you use it) and try again.',()=>{},'OK');return}
+    onClose=null;closeModal(true);
+    if(!res.qs.length){ask(res.warn[0]||'No questions found in this PDF. Upload the “Question based analysis” page saved as a PDF.',()=>{},'OK');return}
+    sfgReview(res,f.name)});
+  inp.click()}
+
+function sfgReview(res,fname){
+  const fp=sfgFp(res),dup=S.sfg.tests.find(t=>t.fp===fp);
+  if(dup){sfgStore(dup.id,{v:1,qs:res.qs.map(q=>({q:q.q,o:q.o,x:q.x,mp:q.mp}))});
+    U.sfg.open=dup.id;U.sfg.q=null;saveUI();renderSfg();toast('This test is already saved. Opened it.');return}
+  const qs=res.qs,miss=qs.filter(q=>!q.a);
+  const cnt=()=>{let r=0,w=0,u=0;for(const q of qs){if(!q.my)u++;else if(q.my===q.a)r++;else w++}return{r,w,u,mk:2*r-2/3*w,max:2*qs.length}};
+  const name=(res.name||fname.replace(/\.pdf$/i,'')).slice(0,200);
+  const last=U.sfg.lastSubj||'p_polity';
+  const md=openModal(`<div class="mh"><div><h3>Check the paper</h3><div class="sub">Compare the totals with your ForumIAS result before saving.</div></div><button class="x" data-close aria-label="Close">×</button></div>
+  <form class="fm" id="srf">
+    <label>Test name<input type="text" name="name" maxlength="200" required value="${esc(name)}"></label>
+    <div class="two"><label>Subject<select name="subj">${SFG_SUBJ.map(([id,n])=>`<option value="${id}" ${id===last?'selected':''}>${n}</option>`).join('')}</select></label>
+      <label>Date taken<input type="date" name="date" required value="${res.printed&&res.printed<=today()?res.printed:today()}" max="${today()}"></label></div>
+    <div class="stats s4" data-rcnt></div>
+    <div class="skp"><b>Which questions did you leave blank?</b>
+      <p class="sub">The ForumIAS PDF prints a skipped question exactly like a right one, so tap each question you did not attempt (tap again to undo). Red ones were marked wrong and count as attempted.</p>
+      <div class="qg" data-skg>${qs.map(q=>{const w=q.mp!=null;const sk=!w&&!q.my;return`<button type="button" class="qc ${w?'wrong':sk?'skip':'right'}" data-skq="${q.n}" aria-pressed="${sk}" ${w?'disabled':''} aria-label="Question ${q.n}">${q.n}</button>`}).join('')}</div></div>
+    ${miss.length?`<div class="swarn"><b>Pick the correct answer for ${miss.length===1?'this question':'these questions'}:</b> the reader could not find it on the paper.
+      ${miss.map(q=>`<label class="srow">Q.${q.n}<select name="a${q.n}" required><option value="">Choose</option>${'abcd'.split('').map(l=>`<option value="${l}">(${l})</option>`).join('')}</select></label>`).join('')}</div>`:''}
+    ${res.warn.length?`<details class="swarn"><summary>${res.warn.length} note${res.warn.length>1?'s':''} from the reader</summary><ul>${res.warn.map(w=>`<li>${esc(w)}</li>`).join('')}</ul><p class="sub">You can change any question's marking later from the question itself (“Marking wrong?”).</p></details>`:''}
+    <div class="err" id="srerr"></div>
+    <div class="mf"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save test</button></div></form>`,'wide');
+  const draw=()=>{const c=cnt();md.querySelector('[data-rcnt]').innerHTML=`<div class="st"><b>${qs.length}</b><span>Questions</span></div><div class="st"><b style="color:var(--okL)">${c.r}</b><span>Right</span></div><div class="st"><b style="color:var(--badL)">${c.w}</b><span>Wrong</span></div><div class="st"><b>${c.u}</b><span>Not attempted</span></div>
+    <div class="st sw"><b>${f2(c.mk)}<small> / ${c.max}</small></b><span>Score with UPSC marking: +2 for right, −⅔ for wrong</span></div>`};draw();
+  md.querySelector('[data-skg]').addEventListener('click',e=>{const b=e.target.closest('[data-skq]');if(!b||b.disabled)return;const q=qs.find(x=>x.n===+b.dataset.skq);if(!q)return;
+    const skip=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(skip));b.classList.toggle('skip',skip);b.classList.toggle('right',!skip);
+    q.my=skip?'':q.a;q.skipped=skip;draw()});
+  md.addEventListener('change',e=>{const m=/^a(\d+)$/.exec(e.target.name||'');if(m){const q=qs.find(x=>x.n===+m[1]);if(q){q.a=e.target.value;if(!q.skipped&&q.mp==null)q.my=q.a}draw()}});
+  md.querySelector('#srf').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+    if(qs.some(q=>!q.a)){$('#srerr').textContent='Choose the correct answer for every question listed above.';return}
+    const id='sfg-'+uid(),n=qs.length;
+    const t={id,name:f.name.value.trim()||'SFG test',date:f.date.value,subj:f.subj.value,n,a:qs.map(q=>q.a).join(''),m:qs.map(q=>q.my||'-').join(''),d:qs.map(q=>q.d||'-').join(''),fp,up:new Date().toISOString()};
+    await sfgStore(id,{v:1,qs:qs.map(q=>({q:q.q,o:q.o,x:q.x,mp:q.mp}))});
+    S.sfg.tests.push(t);U.sfg.lastSubj=t.subj;U.sfg.open=id;U.sfg.f=t.m.split('').some((m,i)=>m!=='-'&&m!==t.a[i])?'wrong':'all';U.sfg.q=null;saveUI();save();
+    closeModal(true);renderSfg();toast('Test saved')})}
+
+/* ---------- views ---------- */
+function renderSfg(){const el=$('#v-sfg');if(!el)return;
+  const t=U.sfg.open&&sfgT(U.sfg.open);if(U.sfg.open&&!t)U.sfg.open=null;
+  if(t)return renderSfgTest(t);
+  renderSfgHome()}
+
+function sfgDonut(rows,center,sub){const tot=rows.reduce((a,r)=>a+r[1],0);if(!tot)return'';
+  const R=90,r=58,cx=100,cy=100;let a0=-Math.PI/2,paths='';const pt=(a,rr)=>`${(cx+rr*Math.cos(a)).toFixed(2)} ${(cy+rr*Math.sin(a)).toFixed(2)}`;
+  for(const[l,v,c]of rows){if(!v)continue;const f=v/tot;
+    if(f>.9999){paths+=`<circle cx="${cx}" cy="${cy}" r="${(R+r)/2}" fill="none" stroke="${c}" stroke-width="${R-r}"><title>${esc(l)}: ${v}</title></circle>`;break}
+    const a1=a0+f*2*Math.PI,lg=f>.5?1:0;
+    paths+=`<path d="M${pt(a0,R)} A${R} ${R} 0 ${lg} 1 ${pt(a1,R)} L${pt(a1,r)} A${r} ${r} 0 ${lg} 0 ${pt(a0,r)} Z" fill="${c}" stroke="var(--card)" stroke-width="1.5"><title>${esc(l)}: ${v} (${Math.round(f*100)}%)</title></path>`;a0=a1}
+  return`<svg viewBox="0 0 200 200" role="img" aria-label="${esc(sub)}">${paths}<text x="100" y="98" text-anchor="middle" font-size="22" font-weight="600" fill="var(--ink)" font-family="Inter,sans-serif">${esc(center)}</text><text x="100" y="118" text-anchor="middle" font-size="11" fill="var(--mute)">${esc(sub)}</text></svg>`}
+
+function renderSfgHome(){const el=$('#v-sfg'),u=U.sfg;
+  const all=sfgTests(),subjs=SFG_SUBJ.filter(([id])=>all.some(t=>t.subj===id));
+  if(u.subj!=='all'&&!subjs.some(s=>s[0]===u.subj))u.subj='all';
+  const T=all.filter(t=>u.subj==='all'||t.subj===u.subj);
+  const head=`<div class="bar"><h2>SFG analysis</h2><div class="hdc">${all.length?`<select class="psel" data-act="ssubj" aria-label="Subject"><option value="all">All subjects</option>${subjs.map(([id,n])=>`<option value="${id}" ${u.subj===id?'selected':''}>${n}</option>`).join('')}</select>`:''}<button class="btn pri" data-act="sup">Upload test PDF</button></div></div>`;
+  if(!all.length){el.innerHTML=head+`<section class="card sempty"><h3>Analyse your ForumIAS tests</h3>
+    <p class="sub">On ForumIAS, open the test's <b>Question based analysis</b>, print the page and save it as a PDF. Upload that PDF here: every question, your answer, the key and the solution are read from it.</p>
+    <p class="sub">Then go through each wrong or skipped question, pick why you lost the marks and add notes. Totals, accuracy and your most common reasons build up here test by test.</p>
+    <button class="btn pri" data-act="sup">Upload your first test</button></section>`;return}
+  /* totals */
+  let R=0,W=0,Un=0,mk=0,max=0;const st=T.map(t=>({t,s:sfgStat(t)}));for(const{s}of st){R+=s.r;W+=s.w;Un+=s.u;mk+=s.mk;max+=s.max}
+  const Q=R+W+Un,acc=R+W?R/(R+W)*100:null,avg=st.length?st.reduce((a,x)=>a+x.s.pct,0)/st.length:0,best=st.reduce((b,x)=>!b||x.s.pct>b.s.pct?x:b,null);
+  /* consistency: last 30 days */
+  const byDay={};for(const t of T)(byDay[t.date]=byDay[t.date]||[]).push(t);
+  const cells=[];for(let i=29;i>=0;i--){const d=ymd(addD(new Date(),-i)),ts=byDay[d]||[],n=ts.length,lv=n?Math.min(4,n):0;
+    const tip=`${fmt(pd(d))}: ${n?ts.map(t=>`${t.name} (${f2(sfgStat(t).mk)}/${t.n*2})`).join(', '):'no test'}`;
+    cells.push(`<span class="c ${lv?'l'+Math.max(2,lv):''}" title="${esc(tip)}" aria-label="${esc(tip)}"></span>`)}
+  let streak=0;for(let i=byDay[today()]?0:1;;i++){if(byDay[ymd(addD(new Date(),-i))])streak++;else break}
+  const wk=T.filter(t=>t.date>=ymd(addD(new Date(),-6))).length,m30=T.filter(t=>t.date>=ymd(addD(new Date(),-29))).length;
+  const days30=new Set(T.filter(t=>t.date>=ymd(addD(new Date(),-29))).map(t=>t.date)).size;
+  let tmin=0;for(let i=0;i<30;i++)tmin+=tv(ymd(addD(new Date(),-i)),'p_test');
+  /* score trend */
+  const tr=st.slice(-24),top=Math.max(100,...tr.map(x=>x.s.pct));
+  const bars=tr.map((x,i)=>{const p=Math.max(0,x.s.pct);return`<button class="sb" data-act="sopen" data-id="${x.t.id}" title="${esc(x.t.name)} · ${fmtY(pd(x.t.date))} · ${f2(x.s.mk)}/${x.s.max} (${Math.round(x.s.pct)}%)"><em>${Math.round(x.s.pct)}</em><i style="height:${p/top*100}%"></i></button>`}).join('');
+  /* reasons */
+  const rc={},rs={right:0,wrong:0,skip:0},todo={wrong:0,skip:0};
+  for(const t of T)for(let i=0;i<t.n;i++){const s=sfgQs(t,i),x=sfgNote(t.id,i+1);if(s!=='right'&&!(x&&x.r))todo[s]++;
+    if(x&&x.r){const k=x.r;(rc[k]=rc[k]||{wrong:0,skip:0,right:0})[s]++;rs[s]++}}
+  const rrows=Object.entries(rc).map(([id,v])=>({id,n:(sfgReason(id)||{n:'Removed reason'}).n,v,tot:v.wrong+v.skip+v.right})).sort((a,b)=>b.tot-a.tot);
+  const rmax=Math.max(1,...rrows.map(r=>r.tot));
+  /* difficulty */
+  const grp=key=>{const g={};for(const t of T)for(let i=0;i<t.n;i++){const k=key(t,i);if(k==null)continue;const s=sfgQs(t,i);(g[k]=g[k]||{right:0,wrong:0,skip:0})[s]++}return g};
+  const diff=grp((t,i)=>t.d[i]==='-'?null:t.d[i]);
+  const accRow=(lab,g)=>{const a=g.right+g.wrong,p=a?g.right/a*100:0;return`<div class="prw"><span>${lab}</span><div class="tr"><i style="width:${p}%;background:var(--okL)"></i></div><span class="n"><b>${a?Math.round(p)+'%':'–'}</b> of ${a}</span></div>`};
+  /* by subject */
+  const sub=SFG_SUBJ.map(([id,n])=>{const ts=all.filter(t=>t.subj===id);if(!ts.length)return'';let r=0,w=0,un=0,pc=0;for(const t of ts){const s=sfgStat(t);r+=s.r;w+=s.w;un+=s.u;pc+=s.pct}const q=r+w+un;
+    return`<tr><td>${n}</td><td class="r">${ts.length}</td><td class="r">${Math.round(pc/ts.length)}%</td><td class="r">${r+w?Math.round(r/(r+w)*100)+'%':'–'}</td><td class="r">${Math.round((r+w)/q*100)}%</td><td class="r">${r}</td><td class="r">${w}</td><td class="r">${un}</td></tr>`}).join('');
+  const list=st.slice().reverse().map(({t,s})=>{const rv=[...Array(t.n).keys()].filter(i=>sfgQs(t,i)!=='right'),done=rv.filter(i=>sfgReviewed(t,i)).length;
+    return`<button class="tli" data-act="sopen" data-id="${t.id}"><span class="tln"><b>${esc(t.name)}</b><small>${fmtY(pd(t.date))} · ${sfgSubjName(t.subj)}</small></span>
+      <span class="tlc"><span class="okc">${s.r} right</span><span class="badc">${s.w} wrong</span><span>${s.u} not attempted</span></span>
+      <span class="tlr"><b>${f2(s.mk)}<small>/${s.max}</small></b><small>${rv.length?`${done}/${rv.length} reviewed`:'Nothing to review'}</small></span></button>`}).join('');
+  const miss=SYNC.active()&&SYNC.papersOk()===false?`<div class="swarn">Your notes and scores sync, but the question text of each test is only saved on this device: the account is missing the <b>sfg_papers</b> table. Run the SQL in <b>supabase/schema.sql</b> once in Supabase to fix this.</div>`:'';
+  el.innerHTML=head+miss+`
+  <section class="card"><div class="hd"><div><h3>Tests</h3><div class="sub">${u.subj==='all'?'All subjects':sfgSubjName(u.subj)} · ${T.length} test${T.length===1?'':'s'}, ${Q} questions</div></div></div>
+    <div class="stats s4"><div class="st"><b>${T.length}</b><span>Tests taken</span></div><div class="st"><b>${Math.round(avg)}%</b><span>Average score${best?` · best ${Math.round(best.s.pct)}%`:''}</span></div>
+      <div class="st"><b>${acc==null?'–':Math.round(acc)+'%'}</b><span>Accuracy (right of attempted)</span></div><div class="st"><b>${Q?Math.round((R+W)/Q*100):0}%</b><span>Attempt rate</span></div></div>
+    <div class="gsep"><div class="sub" style="margin-bottom:8px">Last 30 days: ${m30} test${m30===1?'':'s'} on ${days30} day${days30===1?'':'s'} · ${wk} this week · streak ${streak} day${streak===1?'':'s'}${tmin?` · ${fmtDur(tmin)} logged as Prelims test time`:''}</div>
+      <div class="gstrip">${cells.join('')}</div>
+      <div class="keys"><span><i style="background:var(--h0)"></i>No test</span><span><i class="l2"></i>1–2 tests</span><span><i class="l3"></i>3</span><span><i class="l4"></i>4 or more</span></div></div></section>
+  <div class="g2"><section class="card"><div class="hd"><div><h3>Score trend</h3><div class="sub">Score as a share of full marks${tr.length<st.length?`, last ${tr.length} tests`:''} · tap a bar to open the test</div></div></div>
+      <div class="sbars">${bars}</div><div class="sub" style="margin-top:8px">Average ${Math.round(avg)}% · marking +2 right, −⅔ wrong</div></section>
+    <section class="card" data-answers>${sfgAnswers()}
+</section></div>
+  <div class="g2"><section class="card"><div class="hd"><div><h3>Why marks were lost</h3><div class="sub">Reasons you picked for wrong and unattempted questions</div></div><button class="btn sm ghost" data-act="sreasons">Edit reasons</button></div>
+      ${rrows.length?`<div class="pr">${rrows.map(r=>`<div class="prw rsn"><span title="${esc(r.n)}">${esc(r.n)}</span><div class="tr"><i style="width:${r.v.wrong/rmax*100}%;background:var(--badL)"></i><i style="width:${r.v.skip/rmax*100}%;background:var(--line2)"></i><i style="width:${r.v.right/rmax*100}%;background:var(--okL)"></i></div><span class="n"><b>${r.tot}</b></span></div>`).join('')}</div>
+        <div class="keys"><span><i style="background:var(--badL)"></i>Wrong</span><span><i style="background:var(--line2)"></i>Not attempted</span>${rrows.some(r=>r.v.right)?'<span><i style="background:var(--okL)"></i>Right (lucky)</span>':''}</div>`:'<div class="gnone">No reasons picked yet. Open a test and choose a reason for each wrong answer.</div>'}
+      ${todo.wrong+todo.skip?`<p class="sub" style="margin:12px 0 0">${todo.wrong} wrong and ${todo.skip} unattempted question${todo.wrong+todo.skip===1?'':'s'} still have no reason.</p>`:''}</section>
+    <section class="card"><div class="hd"><div><h3>Accuracy by difficulty</h3><div class="sub">Difficulty as marked on the paper; right answers as a share of attempted</div></div></div>
+      <div class="pr">${['E','M','H'].filter(k=>diff[k]).map(k=>accRow(SFG_DIFF[k],diff[k])).join('')||'<div class="gnone">The papers had no difficulty marks.</div>'}</div></section></div>
+  ${sub?`<section class="card"><div class="hd"><h3>By subject</h3></div><div class="scroll"><table class="stack"><thead><tr><th>Subject</th><th class="r">Tests</th><th class="r">Avg score</th><th class="r">Accuracy</th><th class="r">Attempted</th><th class="r">Right</th><th class="r">Wrong</th><th class="r">Not att.</th></tr></thead><tbody>${sub}</tbody></table></div></section>`:''}
+  <section class="card"><div class="hd"><h3>All tests</h3></div><div class="tl">${list||'<div class="empty">No tests for this subject.</div>'}</div></section>`}
+
+/* the Answers card: right / wrong / not attempted, for all subjects or one */
+function sfgAnswers(){const u=U.sfg,all=S.sfg.tests,subjs=SFG_SUBJ.filter(([id])=>all.some(t=>t.subj===id));
+  if(u.asubj!=='all'&&!subjs.some(s=>s[0]===u.asubj))u.asubj='all';
+  const T=all.filter(t=>u.asubj==='all'||t.subj===u.asubj);let R=0,W=0,Un=0;for(const t of T){const s=sfgStat(t);R+=s.r;W+=s.w;Un+=s.u}
+  const Q=R+W+Un,acc=R+W?R/(R+W)*100:null,rows=[['Right',R,'var(--okL)'],['Wrong',W,'var(--badL)'],['Not attempted',Un,'var(--line2)']];
+  return`<div class="hd"><div><h3>Answers</h3><div class="sub">${T.length} test${T.length===1?'':'s'}, ${Q} questions</div></div>
+      <select class="psel" data-act="sasubj" aria-label="Subject for the answers chart"><option value="all">All subjects</option>${subjs.map(([id,n])=>`<option value="${id}" ${u.asubj===id?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div class="pie">${sfgDonut(rows,acc==null?'–':Math.round(acc)+'%','accuracy')||'<div class="gnone">No answers yet.</div>'}
+      <div class="lg">${rows.map(([l,v,c])=>`<div class="lgr"><i style="background:${c}"></i><span>${l}</span><b>${v}</b><small>${Q?Math.round(v/Q*100):0}%</small></div>`).join('')}</div></div>`}
+function sfgFilterIdx(t){const f=U.sfg.f;return[...Array(t.n).keys()].filter(i=>f==='all'||sfgQs(t,i)===f)}
+function renderSfgTest(t){const el=$('#v-sfg'),u=U.sfg,s=sfgStat(t),L=sfgFilterIdx(t);
+  if(u.q==null||!L.includes(u.q))u.q=L.length?L[0]:null;
+  const cnt={right:s.r,wrong:s.w,skip:s.u,all:t.n};
+  const chips=L.map(i=>{const st=sfgQs(t,i);return`<button class="qc ${st}${sfgReviewed(t,i)?' done':''}" data-act="sq" data-i="${i}" aria-current="${i===u.q}" aria-label="Question ${i+1}, ${SFG_ST[st]}">${i+1}</button>`}).join('');
+  el.innerHTML=`<div class="bar"><div><button class="lnk sback" data-act="sback">‹ All tests</button><h2>${esc(t.name)}</h2></div>
+      <div class="hdc"><button class="btn" data-act="sexport">Download PDF</button></div></div>
+    <section class="card"><div class="shd"><div class="sbits"><label class="sel">Subject <select data-act="tsubj" aria-label="Subject of this paper">${SFG_SUBJ.map(([id,n])=>`<option value="${id}" ${t.subj===id?'selected':''}>${n}</option>`).join('')}</select></label>
+        <span class="sub">${fmtY(pd(t.date))} · ${t.n} questions</span><button class="lnk" data-act="tedit">Edit details</button></div>
+      <div class="sscore"><b>${f2(s.mk)}<small> / ${s.max}</small></b><span class="sub">${s.acc==null?'':Math.round(s.acc)+'% accuracy · '}${Math.round(s.att)}% attempted</span></div></div>
+      <div class="seg sflt" role="group" aria-label="Show questions">${[['wrong','Wrong'],['skip','Not attempted'],['right','Right'],['all','All']].map(([v,l])=>`<button data-act="sf" data-v="${v}" aria-pressed="${u.f===v}">${l} <span class="cn">${cnt[v]}</span></button>`).join('')}</div>
+      <div class="qg">${chips||`<div class="gnone">No ${u.f==='skip'?'unattempted':SFG_ST[u.f].toLowerCase()} questions in this test.</div>`}</div></section>
+    <div data-sq>${u.q==null?'':'<section class="card"><div class="empty">Loading the question…</div></section>'}</div>
+    <div class="foot"><span class="sub">Dot on a number: you picked a reason or wrote a note.</span><button class="btn ghost dan" data-act="tdel">Delete this test</button></div>`;
+  if(u.q!=null)sfgDrawQ(t,u.q)}
+
+let sfgSeq=0;
+async function sfgDrawQ(t,i){const box=$('#v-sfg [data-sq]');if(!box)return;const my=++sfgSeq;
+  const P=await sfgPaper(t.id);if(my!==sfgSeq||U.sfg.open!==t.id)return;
+  const st=sfgQs(t,i),pq=P&&P.qs[i],x=sfgNote(t.id,i+1)||{},L=sfgFilterIdx(t),k=L.indexOf(i);
+  const opts=[0,1,2,3].map(j=>{const l='abcd'[j],ok=l===t.a[i],mine=l===t.m[i];
+    const cls=ok?'ok':mine?'bad':'',tag=ok&&mine?'Your answer · correct':ok?'Correct answer':mine?'Your answer':'';
+    return`<div class="po ro ${cls}"><b>(${l})</b><span>${pq?esc(pq.o[j]):''}${mine&&!ok&&pq&&pq.mp!=null?`<small class="omp">${f2(pq.mp)}% of candidates also marked this</small>`:''}</span>${tag?`<em class="tag">${tag}</em>`:''}</div>`}).join('');
+  const meta=[`<span class="pn">Q.${i+1}</span>`,`<span class="stt ${st}">${SFG_ST[st]}</span>`,t.d[i]!=='-'?`<span>${SFG_DIFF[t.d[i]]}</span>`:''].join('');
+  const sol=pq&&pq.x?pq.x.split('\n').map(p=>`<p class="pp">${esc(p)}</p>`).join(''):'';
+  box.innerHTML=`<article class="pq sq ${st==='skip'?'skipq':st}">
+    <div class="qm">${meta}<button class="lnk smk" data-act="smark">Marking wrong?</button></div>
+    ${pq?`<div class="pst">${esc(pq.q)}</div><div class="pos">${opts}</div>`:`<div class="swarn">The question text for this test is not on this device yet${SYNC.active()?' and could not be loaded from your account':''}. Upload the same PDF again here to bring it back; your notes stay.</div><div class="pos">${opts}</div>`}
+    <div class="sqb${sol?'':' one'}">${sol?`<details class="pex sqs" ${U.sfg.exOpen!==false?'open':''}><summary>Solution</summary><div>${sol}</div></details>`:''}
+    <div class="rv"><div class="rvh"><label class="sel" for="srs">Reason${st==='right'?' (optional)':''}</label><button class="lnk" data-act="sreasons">Edit reasons</button></div>
+      <select id="srs" data-act="sreason"><option value="">${st==='right'?'None':'Choose a reason'}</option>${S.sfg.reasons.map(r=>`<option value="${esc(r.id)}" ${x.r===r.id?'selected':''}>${esc(r.n)}</option>`).join('')}${x.r&&!sfgReason(x.r)?`<option value="${esc(x.r)}" selected>Removed reason</option>`:''}<option value="__new">+ Add a new reason…</option></select>
+      <label class="sel" for="snt">Notes</label><textarea id="snt" data-act="snote" rows="4" placeholder="What to remember next time: the fact you missed, the trap, the source to revise">${esc(x.t||'')}</textarea>
+      <div class="sub" data-ssaved>${x.u?'Saved':''}</div></div></div>
+    <div class="pf"><button class="btn" data-act="sprev" ${k>0?'':'disabled'}>‹ Previous</button><span class="sp"></span><span class="sub">${k+1} of ${L.length}</span><span class="sp"></span><button class="btn" data-act="snext" ${k<L.length-1?'':'disabled'}>Next ›</button></div>
+  </article>`}
+
+/* notes and reasons */
+function sfgSetNote(t,n,patch){const o=S.sfg.notes[t.id]||(S.sfg.notes[t.id]={}),x=Object.assign({},o[n]||{},patch,{u:new Date().toISOString()});
+  if(!x.r)delete x.r;if(!x.t)delete x.t;if(!x.r&&!x.t)delete o[n];else o[n]=x;if(!Object.keys(o).length)delete S.sfg.notes[t.id];save()}
+function sfgChipRefresh(t,i){const c=$(`#v-sfg .qc[data-i="${i}"]`);if(c)c.classList.toggle('done',sfgReviewed(t,i))}
+function sfgNewReason(then){const md=openModal(`<div class="mh"><h3>New reason</h3><button class="x" data-close aria-label="Close">×</button></div>
+  <form class="fm" id="snr"><label>Reason<input type="text" name="n" maxlength="80" required placeholder="For example: Confused two similar schemes" autofocus></label><div class="err" id="snrerr"></div>
+  <div class="mf"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Add</button></div></form>`);
+  onClose=()=>{then&&then(null);return true};
+  md.querySelector('#snr').addEventListener('submit',e=>{e.preventDefault();const n=e.target.n.value.trim().replace(/\s+/g,' ');if(!n)return;
+    if(S.sfg.reasons.some(r=>r.n.toLowerCase()===n.toLowerCase())){$('#snrerr').textContent='That reason is already in the list.';return}
+    const r={id:'r'+uid(),n};S.sfg.reasons.push(r);save();onClose=null;closeModal(true);then&&then(r);toast('Reason added')})}
+function sfgReasons(){
+  const used=id=>{let c=0;for(const o of Object.values(S.sfg.notes))for(const x of Object.values(o))if(x.r===id)c++;return c};
+  const row=r=>`<div class="rrow" data-id="${esc(r.id)}"><input type="text" value="${esc(r.n)}" maxlength="80" aria-label="Reason name"><small>${used(r.id)||''}</small><button type="button" class="btn sm ghost dan" data-rdel>Remove</button></div>`;
+  const md=openModal(`<div class="mh"><div><h3>Reasons</h3><div class="sub">These appear in the reason list for every question. The number shows how often each is used.</div></div><button class="x" data-close aria-label="Close">×</button></div>
+    <form class="fm" id="srr"><div class="rlist">${S.sfg.reasons.map(row).join('')}</div>
+    <div class="drow" style="margin:4px 0 0"><input type="text" name="add" maxlength="80" placeholder="Add a reason"><button type="button" class="btn" data-radd>Add</button></div>
+    <div class="err" id="srrerr"></div><div class="mf"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save</button></div></form>`,'wide');
+  const f=md.querySelector('#srr'),gone=new Set();
+  const add=()=>{const i=f.add,n=i.value.trim().replace(/\s+/g,' ');if(!n)return;f.querySelector('.rlist').insertAdjacentHTML('beforeend',row({id:'r'+uid(),n}));i.value='';i.focus()};
+  f.querySelector('[data-radd]').addEventListener('click',add);f.add.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});
+  f.addEventListener('click',e=>{const b=e.target.closest('[data-rdel]');if(!b)return;const r=b.closest('.rrow'),n=used(r.dataset.id);
+    const go=()=>{gone.add(r.dataset.id);r.remove()};if(n)ask(`${n} question${n>1?'s use':' uses'} this reason. Remove it? ${n>1?'They':'It'} will show no reason.`,()=>{go();},'Remove');else go()});
+  f.addEventListener('submit',e=>{e.preventDefault();const rows=[...f.querySelectorAll('.rrow')].map(r=>({id:r.dataset.id,n:r.querySelector('input').value.trim().replace(/\s+/g,' ')}));
+    if(rows.some(r=>!r.n)){$('#srrerr').textContent='A reason cannot be empty. Remove it instead.';return}
+    const names=rows.map(r=>r.n.toLowerCase());if(new Set(names).size!==names.length){$('#srrerr').textContent='Two reasons have the same name.';return}
+    S.sfg.reasons=rows;for(const o of Object.values(S.sfg.notes))for(const[n,x]of Object.entries(o))if(gone.has(x.r)){delete x.r;if(!x.t)delete o[n]}
+    for(const[k,o]of Object.entries(S.sfg.notes))if(!Object.keys(o).length)delete S.sfg.notes[k];
+    save();closeModal(true);renderSfg();toast('Reasons saved')})}
+
+function sfgEdit(t){const md=openModal(`<div class="mh"><h3>Test details</h3><button class="x" data-close aria-label="Close">×</button></div>
+  <form class="fm" id="sef"><label>Test name<input type="text" name="name" maxlength="200" required value="${esc(t.name)}"></label>
+  <div class="two"><label>Subject<select name="subj">${SFG_SUBJ.map(([id,n])=>`<option value="${id}" ${t.subj===id?'selected':''}>${n}</option>`).join('')}</select></label><label>Date taken<input type="date" name="date" required value="${t.date}" max="${today()}"></label></div>
+  <div class="mf"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save</button></div></form>`);
+  md.querySelector('#sef').addEventListener('submit',e=>{e.preventDefault();const f=e.target;t.name=f.name.value.trim()||t.name;t.subj=f.subj.value;t.date=f.date.value||t.date;save();closeModal(true);renderSfg();toast('Saved')})}
+function sfgMark(t,i){const sel=(n,v,none)=>`<select name="${n}">${none?`<option value="-" ${v==='-'?'selected':''}>Not attempted</option>`:''}${'abcd'.split('').map(l=>`<option value="${l}" ${v===l?'selected':''}>(${l})</option>`).join('')}</select>`;
+  const md=openModal(`<div class="mh"><div><h3>Marking for Q.${i+1}</h3><div class="sub">Change this only if it differs from ForumIAS.</div></div><button class="x" data-close aria-label="Close">×</button></div>
+  <form class="fm" id="smf"><div class="two"><label>Correct answer${sel('a',t.a[i])}</label><label>Your answer${sel('m',t.m[i],true)}</label></div>
+  <div class="mf"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save</button></div></form>`);
+  md.querySelector('#smf').addEventListener('submit',e=>{e.preventDefault();const f=e.target,rep=(s,v)=>s.slice(0,i)+v+s.slice(i+1);t.a=rep(t.a,f.a.value);t.m=rep(t.m,f.m.value);save();closeModal(true);U.sfg.q=i;
+    if(!sfgFilterIdx(t).includes(i))U.sfg.f='all';renderSfg();toast('Marking updated')})}
+
+/* ---------- PDF export ---------- */
+function sfgExport(t){const s=sfgStat(t),c={wrong:s.w,skip:s.u,right:s.r};
+  openModal(`<div class="mh"><div><h3>Download as PDF</h3><div class="sub">${esc(t.name)}</div></div><button class="x" data-close aria-label="Close">×</button></div>
+  <form class="fm" id="sxf"><div><b class="flab">Questions</b><div class="ck">${[['wrong','Wrong'],['skip','Not attempted'],['right','Right']].map(([v,l])=>`<label class="${c[v]?'':'off'}"><input type="checkbox" name="w" value="${v}" ${v!=='right'&&c[v]?'checked':''} ${c[v]?'':'disabled'}>${l} <small>${c[v]}</small></label>`).join('')}<span class="sor">or</span><label><input type="checkbox" name="only">Only questions with my reason or notes <small>${[...Array(t.n).keys()].filter(i=>sfgReviewed(t,i)).length}</small></label></div></div>
+   <div><b class="flab">With each question</b><div class="ck"><label><input type="checkbox" name="i" value="sol" checked>Solution</label><label><input type="checkbox" name="i" value="rsn" checked>My reason</label><label><input type="checkbox" name="i" value="nts" checked>My notes</label></div></div>
+   <div class="sub">Every question shows its options, the correct answer and yours.</div><div class="sub" id="sxprev"></div><div class="err" id="sxerr"></div>
+   <div class="mf"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri" id="sxgo">Download PDF</button></div></form>`,'wide');
+  const f=$('#sxf');
+  /* either groups of questions, or only the ones with a reason or note: never both */
+  const pick=()=>{const w=new Set([...f.querySelectorAll('[name=w]:checked')].map(i=>i.value)),inc=new Set([...f.querySelectorAll('[name=i]:checked')].map(i=>i.value)),only=f.only.checked;
+    return{idx:[...Array(t.n).keys()].filter(i=>only?sfgReviewed(t,i):w.has(sfgQs(t,i))),inc,only}};
+  const prev=()=>{const r=pick();$('#sxprev').textContent=r.idx.length?`${r.idx.length} question${r.idx.length>1?'s':''} will be included.`:
+    r.only?'You have not picked a reason or written a note on any question in this test yet.':'Tick a group of questions, or choose the questions with your reasons and notes.'};
+  f.addEventListener('change',e=>{
+    if(e.target.name==='only'&&e.target.checked)f.querySelectorAll('[name=w]').forEach(i=>i.checked=false);
+    if(e.target.name==='w'&&e.target.checked)f.only.checked=false;
+    prev()});prev();
+  f.addEventListener('submit',async e=>{e.preventDefault();const r=pick();if(!r.idx.length){$('#sxerr').textContent=$('#sxprev').textContent;return}
+    const go=$('#sxgo');go.disabled=true;go.textContent='Preparing…';$('#sxerr').textContent='';
+    try{const P=await sfgPaper(t.id);if(!P)throw new Error('nopaper');
+      await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
+      const blob=buildSfgPdf(window.jspdf,t,P,r.idx,r.inc),name=(t.name.replace(/[^A-Za-z0-9 ._-]+/g,' ').replace(/\s+/g,' ').trim()||'SFG test')+' analysis.pdf';
+      if(await saveFile(name,blob))closeModal(true)}
+    catch(err){console.warn(err);$('#sxerr').textContent=err&&err.message==='nopaper'?'The question text is not on this device. Upload the same PDF again first.':'Could not build the PDF. Check your connection and try again.'}
+    go.disabled=false;go.textContent='Download PDF'})}
+function buildSfgPdf(J,t,P,idx,inc){
+  const doc=new J.jsPDF({unit:'pt',format:'a4'}),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),mg=50,mw=W-mg*2;let y=mg;
+  const clean=v=>String(v||'').replace(/₹/g,'Rs ').replace(/[‘’]/g,"'").replace(/[“”]/g,'"').replace(/μ/g,'u').replace(/−/g,'-').replace(/⅔/g,'2/3').replace(/[^\x09\x0A\x0D\x20-\x7E\xA0-\xFF–—…]/g,'');
+  const COL={ink:[17,24,39],mute:[107,114,128],ok:[31,138,76],bad:[196,64,56]};
+  const put=(txt,{size=10.5,style='normal',gap=4,lh=1.42,ind=0,col='ink'}={})=>{doc.setFont('helvetica',style);doc.setFontSize(size);doc.setTextColor(...COL[col]);const L=size*lh,wmax=mw-ind;
+    const line=str=>{if(y+L>H-mg){doc.addPage();y=mg}doc.text(str,mg+ind,y+size);y+=L};
+    for(const para of clean(txt).split(/\r?\n/)){const ws=para.split(/\s+/).filter(Boolean);if(!ws.length){line('');continue}
+      let cur='';for(const w of ws){const nx=cur?cur+' '+w:w;if(!cur||doc.getTextWidth(nx)<=wmax)cur=nx;else{line(cur);cur=w}}line(cur)}
+    y+=gap};
+  const rule=()=>{if(y+12>H-mg){doc.addPage();y=mg}doc.setDrawColor(220,222,226);doc.setLineWidth(.6);doc.line(mg,y+4,W-mg,y+4);y+=14};
+  const s=sfgStat(t);
+  put(t.name,{size:17,style:'bold',gap:2});
+  put(`${sfgSubjName(t.subj)} · ${fmtY(pd(t.date))} · Score ${f2(s.mk)} / ${s.max} · ${s.r} right, ${s.w} wrong, ${s.u} not attempted`,{size:10,col:'mute',gap:10});
+  for(const i of idx){const pq=P.qs[i]||{q:'',o:['','','',''],x:''},st=sfgQs(t,i),x=sfgNote(t.id,i+1)||{};rule();
+    const bits=[`Q.${i+1}`,SFG_ST[st],t.d[i]!=='-'?SFG_DIFF[t.d[i]]:''].filter(Boolean).join('  ·  ');
+    put(bits,{size:9.5,style:'bold',col:st==='right'?'ok':st==='wrong'?'bad':'mute',gap:3});
+    put(pq.q,{style:'bold',gap:5});
+    for(let j=0;j<4;j++){const l='abcd'[j],ok=l===t.a[i],mine=l===t.m[i];
+      put(`(${l}) ${pq.o[j]||''}${ok&&mine?'   [your answer, correct]':ok?'   [correct answer]':mine?'   [your answer]':''}`,{ind:10,gap:1.5,col:ok?'ok':mine?'bad':'ink',style:ok||mine?'bold':'normal'})}
+    y+=4;
+    if(inc.has('rsn'))put(`Reason: ${x.r?(sfgReason(x.r)||{n:'Removed reason'}).n:'none picked'}`,{size:10,gap:3,col:x.r?'ink':'mute'});
+    if(inc.has('nts')){if(x.t){put('My notes:',{size:10,style:'bold',gap:1});put(x.t,{size:10,gap:4})}else put('My notes: none',{size:10,col:'mute',gap:3})}
+    if(inc.has('sol')&&pq.x){put('Solution:',{size:10,style:'bold',gap:1});put(pq.x,{size:9.5,gap:4})}}
+  return doc.output('blob')}
+
+/* ---------- events ---------- */
+function bindSfg(){const el=$('#v-sfg'),u=U.sfg;let nt=null;
+  const cur=()=>u.open&&sfgT(u.open);
+  const go=i=>{u.q=i;saveUI();const t=cur();el.querySelectorAll('.qc').forEach(c=>c.setAttribute('aria-current',String(+c.dataset.i===i)));sfgDrawQ(t,i);
+    const c=el.querySelector(`.qc[data-i="${i}"]`);if(c&&innerWidth<700)el.querySelector('[data-sq]').scrollIntoView({behavior:'smooth',block:'start'})};
+  const flush=()=>{if(!nt)return;clearTimeout(nt.h);const t=sfgT(nt.id);if(t)sfgSetNote(t,nt.n,{t:nt.v.trim()});const sv=el.querySelector('[data-ssaved]');if(sv)sv.textContent='Saved';sfgChipRefresh(t,nt.n-1);nt=null};
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,t=cur();
+    if(a==='sup'){sfgUpload();return}
+    if(a==='sopen'){flush();u.open=b.dataset.id;u.q=null;const tt=sfgT(u.open);if(tt)u.f=sfgStat(tt).w?'wrong':sfgStat(tt).u?'skip':'all';saveUI();renderSfg();scrollTo({top:0});return}
+    if(a==='sback'){flush();u.open=null;saveUI();renderSfg();scrollTo({top:0});return}
+    if(a==='sreasons'){flush();sfgReasons();return}
+    if(!t)return;
+    if(a==='sf'){flush();u.f=b.dataset.v;u.q=null;saveUI();renderSfg();return}
+    if(a==='sq'){flush();go(+b.dataset.i);return}
+    if(a==='sprev'||a==='snext'){flush();const L=sfgFilterIdx(t),k=L.indexOf(u.q);const n=L[k+(a==='snext'?1:-1)];if(n!=null)go(n);return}
+    if(a==='sexport'){flush();sfgExport(t);return}
+    if(a==='tedit'){flush();sfgEdit(t);return}
+    if(a==='smark'){flush();sfgMark(t,u.q);return}
+    if(a==='tdel'){flush();ask(`Delete “${t.name}” with all its reasons and notes? This cannot be undone.`,()=>{S.sfg.tests=S.sfg.tests.filter(x=>x!==t);delete S.sfg.notes[t.id];sfgForget(t.id);u.open=null;saveUI();save();renderSfg();toast('Test deleted')},'Delete');return}});
+  el.addEventListener('change',e=>{const a=e.target.dataset.act,t=cur();
+    if(a==='ssubj'){u.subj=e.target.value;saveUI();renderSfg();return}
+    if(a==='sasubj'){u.asubj=e.target.value;saveUI();const c=el.querySelector('[data-answers]');if(c)c.innerHTML=sfgAnswers();return}
+    if(!t)return;
+    if(a==='tsubj'){t.subj=e.target.value;U.sfg.lastSubj=t.subj;saveUI();save();toast(`Subject: ${sfgSubjName(t.subj)}`);return}
+    if(a==='sreason'){const i=u.q,v=e.target.value;
+      if(v==='__new'){const prevR=(sfgNote(t.id,i+1)||{}).r||'';e.target.value=prevR;sfgNewReason(r=>{if(r){sfgSetNote(t,i+1,{r:r.id})}sfgDrawQ(t,i);sfgChipRefresh(t,i)});return}
+      sfgSetNote(t,i+1,{r:v});sfgChipRefresh(t,i);const sv=el.querySelector('[data-ssaved]');if(sv)sv.textContent='Saved'}});
+  el.addEventListener('input',e=>{if(e.target.dataset.act!=='snote')return;const t=cur();if(!t)return;
+    if(nt&&(nt.id!==t.id||nt.n!==u.q+1))flush();nt={id:t.id,n:u.q+1,v:e.target.value,h:nt?nt.h:0};clearTimeout(nt.h);
+    const sv=el.querySelector('[data-ssaved]');if(sv)sv.textContent='Saving…';nt.h=setTimeout(flush,700)});
+  el.addEventListener('focusout',e=>{if(e.target.dataset&&e.target.dataset.act==='snote'){flush();if(sfgPending){sfgPending=false;setTimeout(()=>{if(!el.contains(document.activeElement)||document.activeElement.tagName!=='TEXTAREA')render()},0)}}});
+  el.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('pex')){u.exOpen=e.target.open;saveUI()}},true);
+  addEventListener('keydown',e=>{if(U.tab!=='sfg'||!cur()||$('#modal .md'))return;const tg=e.target.tagName;if(/INPUT|TEXTAREA|SELECT/.test(tg)||e.metaKey||e.ctrlKey||e.altKey)return;
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const t=cur(),L=sfgFilterIdx(t),k=L.indexOf(u.q),n=L[k+(e.key==='ArrowRight'?1:-1)];if(n!=null){e.preventDefault();go(n)}}});
+  addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()})}
+let sfgPending=false;
+
+/* =====================================================
    TIME STUDIED
    ===================================================== */
 const SUBJ_GROUPS=[
@@ -1179,12 +1782,12 @@ const SUBJ_GROUPS=[
   ['gs4','GS 4',285,[['gs4','GS 4']]],
   ['psir','PSIR',178,[['psir1','PSIR Paper 1'],['psir2','PSIR Paper 2']]],
   ['oth','Other',42,[['news','Newspaper'],['others','Others']]],
-  ['pre','Prelims',96,[['p_polity','Polity'],['p_eco','Economy'],['p_st','Science & Tech'],['p_env','Environment'],['p_geo','Geography'],['p_modhist','Modern History'],['p_art','Art & Culture'],['p_ca','Current Affairs'],['p_others','Others']]]];
+  ['pre','Prelims',96,[['p_polity','Polity'],['p_eco','Economy'],['p_st','Science & Tech'],['p_env','Environment'],['p_geo','Geography'],['p_modhist','Modern History'],['p_art','Art & Culture'],['p_ca','Current Affairs'],['p_others','Others'],['p_test','Test']]]];
 const isPreG=g=>g==='pre',modeOf=id=>SUBJ[id]&&SUBJ[id].group==='pre'?'p':'m';
 const SUBJ={},GCOL={};
 SUBJ_GROUPS.forEach(([g,gn,h,list])=>{GCOL[g]=`hsl(${h} 38% 46%)`;list.forEach(([id,n],i)=>{const l=list.length===1?44:30+i*(36/(list.length-1));
-  /* prelims: nine subjects, so hue drifts too (otherwise neighbouring shades are hard to tell apart in the pie) */
-  const color=g==='pre'?`hsl(${[96,62,128,40,160,80,112,50,144][i]} ${i%2?36:44}% ${[34,48,40,56,30,62,46,38,54][i]}%)`:`hsl(${h} ${g==='oth'?30:40}% ${Math.round(l)}%)`;
+  /* prelims: ten subjects, so hue drifts too (otherwise neighbouring shades are hard to tell apart in the pie) */
+  const color=g==='pre'?`hsl(${[96,62,128,40,160,80,112,50,144,24][i]} ${i%2?36:44}% ${[34,48,40,56,30,62,46,38,54,44][i]}%)`:`hsl(${h} ${g==='oth'?30:40}% ${Math.round(l)}%)`;
   SUBJ[id]={id,name:g==='pre'?n+' (Prelims)':n,short:n,group:g,gname:gn,color}})});
 const fmtDur=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h?`${h}h${r?' '+r+'m':''}`:`${r}m`};
 const hms=ms=>{const t=Math.max(0,Math.floor(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return`${h}:${pad(m)}:${pad(x)}`};
@@ -1444,7 +2047,7 @@ function checkGoal(){const k=today();
   goalModal(k,true)}
 document.addEventListener('visibilitychange',()=>setTimeout(checkGoal,800));
 
-const hasData=()=>Object.keys(S.log.prelims).length+Object.keys(S.log.mains).length+S.tests.prelims.length+S.tests.mains.length+Object.keys(S.ans).length+S.custom.length+S.time.entries.length+(S.time.timer?1:0)+Object.keys(S.goals).length+Object.keys(S.pre).length>0;
+const hasData=()=>Object.keys(S.log.prelims).length+Object.keys(S.log.mains).length+S.tests.prelims.length+S.tests.mains.length+Object.keys(S.ans).length+S.custom.length+S.time.entries.length+(S.time.timer?1:0)+Object.keys(S.goals).length+Object.keys(S.pre).length+S.sfg.tests.length>0;
 function menu(){const old=document.querySelector('.menu');if(old){old.remove();return}
   const r=$('#dataBtn').getBoundingClientRect(),m=document.createElement('div');m.className='menu';
   m.style.top=(r.bottom+8)+'px';m.style.right=Math.max(8,innerWidth-r.right)+'px';
@@ -1457,12 +2060,14 @@ function menu(){const old=document.querySelector('.menu');if(old){old.remove();r
 `;
   document.body.appendChild(m);
   m.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;m.remove();const k=b.dataset.m;
-    if(k==='exp')(async()=>{const images={};for(const[id,a]of Object.entries(S.ans))if(a.img){const b=await imgGet(id);if(b)images[id]=await b2d(b)}
-      saveFile(`upsc-tracker-backup-${today()}.json`,new Blob([JSON.stringify({...S,images})],{type:'application/json'}))})();
+    if(k==='exp')(async()=>{const images={},sfgPapers={};for(const[id,a]of Object.entries(S.ans))if(a.img){const b=await imgGet(id);if(b)images[id]=await b2d(b)}
+      let miss=0;for(const t of S.sfg.tests){const P=await sfgPaper(t.id);if(P)sfgPapers[t.id]=P;else miss++}
+      if(miss)toast(`${miss} test paper${miss>1?'s are':' is'} not on this device; ${miss>1?'their':'its'} text is left out`);
+      saveFile(`upsc-tracker-backup-${today()}.json`,new Blob([JSON.stringify({...S,images,sfgPapers})],{type:'application/json'}))})();
     if(k==='imp')$('#importFile').click();
     if(k==='demo'){S=demo();save();render();toast('Demo data loaded')}
     if(k==='in')SYNC.signIn();
-    if(k==='wipe')ask(SYNC.active()?'Erase every log, test, answer and diagram from your account, on every device? This cannot be undone.':'Erase every log, test and answer in this browser? This cannot be undone.',()=>{S=blank();imgClear();save();SYNC.recheck();render();toast('All data erased')},'Erase');});
+    if(k==='wipe')ask(SYNC.active()?'Erase every log, test, answer and diagram from your account, on every device? This cannot be undone.':'Erase every log, test and answer in this browser? This cannot be undone.',()=>{for(const t of S.sfg.tests)sfgForget(t.id);S=blank();imgClear();save();SYNC.recheck();render();toast('All data erased')},'Erase');});
   setTimeout(()=>document.addEventListener('click',function h(e){if(!m.contains(e.target)&&e.target!==$('#dataBtn')){m.remove();document.removeEventListener('click',h)}}),0);
 }
 $('#dataBtn').addEventListener('click',menu);
@@ -1475,7 +2080,10 @@ $('#themeBtn').addEventListener('click',()=>{const t=document.documentElement.da
   try{localStorage.setItem('upsc-theme',t)}catch(e){}themeBtn();render()});
 themeBtn();
 $('#importFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{const o=JSON.parse(await f.text());if(!o||!o.log||!o.tests)throw 0;ask(SYNC.active()?'Replace the data in your account with this backup? Every device will show the backup.':'Replace the data in this browser with this backup?',async()=>{S=norm(o);await imgClear();for(const[id,d]of Object.entries(o.images||{})){try{await imgPut(id,d2b(d),S.ans[id]&&S.ans[id].img&&S.ans[id].img.v)}catch(x){}}save();SYNC.recheck();render();toast('Backup imported')},'Import')}
+  try{const o=JSON.parse(await f.text());if(!o||!o.log||!o.tests)throw 0;ask(SYNC.active()?'Replace the data in your account with this backup? Every device will show the backup.':'Replace the data in this browser with this backup?',async()=>{const old=S.sfg.tests.map(t=>t.id);S=norm(o);await imgClear();for(const[id,d]of Object.entries(o.images||{})){try{await imgPut(id,d2b(d),S.ans[id]&&S.ans[id].img&&S.ans[id].img.v)}catch(x){}}
+    for(const id of old)if(!S.sfg.tests.some(t=>t.id===id))await sfgForget(id);
+    const sp=isObj(o.sfgPapers)?o.sfgPapers:{};for(const t of S.sfg.tests){const P=sp[t.id];if(isObj(P)&&Array.isArray(P.qs))await sfgStore(t.id,{v:1,qs:P.qs.map(q=>({q:String(q&&q.q||''),o:[0,1,2,3].map(i=>String(q&&q.o&&q.o[i]||'')),x:String(q&&q.x||''),mp:q&&q.mp!=null&&isFinite(+q.mp)?+q.mp:null}))})}
+    save();SYNC.recheck();render();toast('Backup imported')},'Import')}
   catch(x){toast('That file is not a tracker backup')}});
 
 function demo(){const s=blank();s.demo=true;const t=new Date();let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -1499,9 +2107,9 @@ function demoBar(){$('#demoBar').innerHTML=S.demo?`<div class="demo"><span>You a
    keeps a full copy, so the site works offline and syncs when back.
    ===================================================== */
 SYNC=(()=>{
-  const URL_='https://bqyufpshjvlvffvgdkfx.supabase.co',KEY_='sb_publishable_IbN0qz3mR8NgRD0_NqdVBQ_gkNuQncv',T='tracker_state',B='diagrams';
+  const URL_='https://bqyufpshjvlvffvgdkfx.supabase.co',KEY_='sb_publishable_IbN0qz3mR8NgRD0_NqdVBQ_gkNuQncv',T='tracker_state',B='diagrams',TP='sfg_papers';
   const ON=/^https:\/\/[^/]+$/.test(URL_)&&KEY_.length>20;
-  let initDone=false,first=false,sb=null,user=null,meta=null,base=null,ready=false,busy=false,again=false,deferred=false,cleaned=false,seq=0,tmr=null,lastOk=0,loops=false;
+  let papersOk=null,initDone=false,first=false,sb=null,user=null,meta=null,base=null,ready=false,busy=false,again=false,deferred=false,cleaned=false,seq=0,tmr=null,lastOk=0,loops=false;
   const canon=x=>Array.isArray(x)?'['+x.map(canon).join(',')+']':isObj(x)?'{'+Object.keys(x).sort().filter(k=>x[k]!==undefined).map(k=>JSON.stringify(k)+':'+canon(x[k])).join(',')+'}':JSON.stringify(x===undefined?null:x);
   const eq=(a,b)=>a===b||(a!==undefined&&b!==undefined&&canon(a)===canon(b));
   const clone=x=>JSON.parse(JSON.stringify(x));
@@ -1557,7 +2165,7 @@ SYNC=(()=>{
         const{data:up,error:e4}=await sb.from(T).update({data:snap,rev:meta.rev+1,updated_at:new Date().toISOString()}).eq('user_id',user.id).eq('rev',meta.rev).select('rev');
         if(e4)throw e4;if(!up||!up.length)continue;
         await committed(meta.rev+1,snap);meta.dirty=seq!==at;await putMeta();if(!meta.dirty)break}
-      await pushImages();if(!meta.dirty)await cleanup();
+      await pushImages();await pushPapers();if(!meta.dirty)await cleanup();
       lastOk=Date.now();show(meta.dirty?'pending':'synced');if(meta.dirty&&!deferred)schedule(1500)}
     catch(e){console.warn('sync',e);show(netErr(e)?'offline':'error');schedule(netErr(e)?20000:15000)}
     finally{busy=false;if(again){again=false;schedule(200)}}}
@@ -1568,8 +2176,26 @@ SYNC=(()=>{
       if((await kvGet('lv:'+id))!==a.img.v)continue;const b=await imgLocal(id);if(!b)continue;
       const{error}=await sb.storage.from(B).upload(p,b,{upsert:true,contentType:'image/jpeg',cacheControl:'31536000'});if(error)throw error;
       up[p]=1;await kvSet('up',up)}}
+  /* SFG test papers: one row each in sfg_papers (run supabase/schema.sql once to create the table) */
+  const missingTable=e=>/sfg_papers|42P01|PGRST205|schema cache/i.test(String((e&&e.code)||'')+' '+String((e&&e.message)||''));
+  function paperErr(e){if(missingTable(e)){papersOk=false;return}if(netErr(e))throw e;console.warn('papers',e)}
+  async function pushPapers(){
+    const del=(await kvGet('sfgdel'))||{};
+    for(const id of Object.keys(del)){if(S.sfg.tests.some(t=>t.id===id)){delete del[id];await kvSet('sfgdel',del);continue}
+      const{error}=await sb.from(TP).delete().eq('user_id',user.id).eq('id',id);if(error)return paperErr(error);delete del[id];await kvSet('sfgdel',del)}
+    const up=(await kvGet('sfgup'))||{};
+    for(const id of Object.keys(up)){const d=S.sfg.tests.some(t=>t.id===id)&&await kvGet('sfg:'+id);
+      if(!d){delete up[id];await kvSet('sfgup',up);continue}
+      const{error}=await sb.from(TP).upsert({user_id:user.id,id,data:d});if(error)return paperErr(error);
+      papersOk=true;delete up[id];await kvSet('sfgup',up)}}
+  async function fetchPaper(id){if(!user||!sb)return null;
+    try{const{data,error}=await sb.from(TP).select('data').eq('user_id',user.id).eq('id',id).maybeSingle();if(error){if(missingTable(error))papersOk=false;return null}
+      if(data&&data.data&&Array.isArray(data.data.qs)){papersOk=true;await kvSet('sfg:'+id,data.data);return data.data}return null}catch(e){return null}}
+  async function cleanPapers(){try{const keep=new Set(S.sfg.tests.map(t=>t.id));const{data,error}=await sb.from(TP).select('id,created_at').eq('user_id',user.id);if(error||!data)return;
+      const dead=data.filter(r=>!keep.has(r.id)&&Date.now()-Date.parse(r.created_at||0)>36e5).map(r=>r.id);
+      if(dead.length)await sb.from(TP).delete().eq('user_id',user.id).in('id',dead)}catch(e){}}
   /* once per visit: delete cloud files no answer points to any more (older than an hour, so another device's fresh upload is safe) */
-  async function cleanup(){if(cleaned)return;cleaned=true;
+  async function cleanup(){if(cleaned)return;cleaned=true;await cleanPapers();
     try{const keep=new Set(Object.entries(S.ans).filter(([,a])=>a.img&&a.img.v).map(([id,a])=>fpath(id,a.img.v)));const dead=[];
       for(let off=0;;off+=100){const{data,error}=await sb.storage.from(B).list(user.id,{limit:100,offset:off});if(error||!data)return;
         for(const f of data){const p=user.id+'/'+f.name,age=Date.now()-Date.parse(f.created_at||f.updated_at||0);if(f.id&&!keep.has(p)&&age>36e5)dead.push(p)}
@@ -1624,14 +2250,15 @@ SYNC=(()=>{
     const go=async()=>{try{await sb.auth.signOut()}catch(e){}
       user=null;ready=false;meta=null;base=null;clearTimeout(tmr);await kvClear();await imgClear();S=blank();saveLocal();render();show('signedout');toast('Signed out')};
     if(meta&&meta.dirty){await sync()}
-    if(meta&&meta.dirty)ask('Some changes have not reached your account yet (you may be offline). Sign out anyway and lose them?',go,'Sign out');
+    const pend=Object.keys((await kvGet('sfgup'))||{}).length;
+    if((meta&&meta.dirty)||pend)ask('Some changes have not reached your account yet (you may be offline). Sign out anyway and lose them?',go,'Sign out');
     else ask('Sign out? Your data stays in your account and is removed from this browser.',go,'Sign out')}
 
   $('#authBtn').addEventListener('click',()=>signIn());
   $('#outBtn').addEventListener('click',()=>signOut());
   return{on:ON,settled:()=>!ON||(initDone&&(!user||first)),active:()=>ON&&!!user&&ready,email:()=>user&&user.email,
     touch(){if(!meta)return;seq++;meta.dirty=true;putMeta();show('pending');schedule(1200)},
-    recheck(){cleaned=false;ensureVersions()},fetchImg,signIn,signOut,init,merge3,_state:()=>({meta,base,user:!!user,ready})}
+    recheck(){cleaned=false;ensureVersions()},kick(){if(ready&&user)schedule(800)},papersOk:()=>papersOk,fetchImg,fetchPaper,signIn,signOut,init,merge3,_state:()=>({meta,base,user:!!user,ready})}
 })();
 
 /* ---------- keep tabs in sync, roll over at midnight ---------- */
@@ -1645,8 +2272,8 @@ setInterval(()=>{const t=today();if(t===lastDay)return;const old=lastDay;lastDay
 setInterval(checkGoal,30000);
 
 /* ---------- boot ---------- */
-function render(){demoBar();if(U.tab==='prelims'){if(!$('#modal .md'))renderPre();return}if(U.tab==='pyqs')renderPyq();else if(U.tab==='time')renderTime();else renderTrack('mains')}
-bindTrack('mains');bindPyq();bindTime();bindPre();
+function render(){demoBar();if(U.tab==='sfg'){const a=document.activeElement;if(a&&a.tagName==='TEXTAREA'&&$('#v-sfg').contains(a)){sfgPending=true;return}if(!$('#modal .md'))renderSfg();return}if(U.tab==='prelims'){if(!$('#modal .md'))renderPre();return}if(U.tab==='pyqs')renderPyq();else if(U.tab==='time')renderTime();else renderTrack('mains')}
+bindTrack('mains');bindPyq();bindTime();bindPre();bindSfg();
 setTab(location.hash.slice(1)||'progress');
 SYNC.init();
 setTimeout(checkGoal,600);

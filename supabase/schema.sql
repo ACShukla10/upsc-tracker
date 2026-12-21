@@ -48,3 +48,32 @@ create policy "diagrams: change own" on storage.objects
 create policy "diagrams: delete own" on storage.objects
   for delete to authenticated
   using (bucket_id = 'diagrams' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- 3. SFG test papers: one row per uploaded test (question text, options, solutions).
+--    Scores, reasons and notes live in tracker_state; this keeps that row small.
+create table if not exists public.sfg_papers (
+  user_id    uuid not null references auth.users(id) on delete cascade,
+  id         text not null,
+  data       jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, id)
+);
+
+alter table public.sfg_papers enable row level security;
+
+revoke all on public.sfg_papers from anon;
+grant select, insert, update, delete on public.sfg_papers to authenticated;
+
+drop policy if exists "sfg: read own"   on public.sfg_papers;
+drop policy if exists "sfg: insert own" on public.sfg_papers;
+drop policy if exists "sfg: update own" on public.sfg_papers;
+drop policy if exists "sfg: delete own" on public.sfg_papers;
+
+create policy "sfg: read own" on public.sfg_papers
+  for select to authenticated using ((select auth.uid()) = user_id);
+create policy "sfg: insert own" on public.sfg_papers
+  for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "sfg: update own" on public.sfg_papers
+  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "sfg: delete own" on public.sfg_papers
+  for delete to authenticated using ((select auth.uid()) = user_id);
