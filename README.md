@@ -36,3 +36,11 @@ The analysis PDF prints a skipped question exactly like a right one, so the chec
 Scores, reasons and notes sync in `tracker_state`. The question text of each test is kept in IndexedDB and in the `sfg_papers` table (run `supabase/schema.sql` once to create it).
 
 The reader is one "engine" in `src/sfg.js`. To use an AI model instead, put a small server function in front of the model (it holds the API key), set `AI.endpoint` to its address, and have it return the same JSON shape described at the top of `src/sfg.js`. Nothing else changes.
+
+## Notes
+
+Upload a PDF (up to 2,000 pages). Pages are drawn only near the screen, so large books stay light. Select text and tap **Copy to notes**: the selection is tidied into paragraphs and bullets (using where each line sits on the page) and lands in the notes box with the page number. Notes are separate from PDFs: each new PDF starts its own note, and the picker in the notes bar switches the PDF to any other note or a new one (and renames or deletes notes). The notes box is a rich-text editor (headings, bold, italic, underline, strikethrough, highlight, lists, indent, undo/redo) and downloads as a PDF.
+
+The notes sync in `tracker_state`. Each PDF is kept in the browser (IndexedDB database `upsc-lib`) and, if it is 50 MB or less, uploaded to the private `books` bucket (run `supabase/schema.sql` once); the site keeps the total under 900 MB to stay inside Supabase's free 1 GB. Another device downloads the PDF when you open it.
+
+In SFG analysis, selecting text in a solution offers the same **Copy to notes** button, which adds it to that question's notes.

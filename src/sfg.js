@@ -199,6 +199,6 @@ const SFG=(()=>{
       if(!r.ok)throw new Error('AI reader: '+r.status);return await r.json()}}};
   async function read(buf,onPage){const e=AI.endpoint?ENGINES.ai:ENGINES.layout;return clean(await e.run(buf,onPage))}
 
-  return{read,readPdf,parsePages,clean,fmtQ,fmtX,ENGINES,AI}
+  return{read,readPdf,parsePages,clean,fmtQ,fmtX,ENGINES,AI,pdfjs}
 })();
 if(typeof module!=='undefined')module.exports=SFG;
