@@ -43,4 +43,6 @@ Upload a PDF (up to 2,000 pages). Pages are drawn only near the screen, so large
 
 The notes sync in `tracker_state`. Each PDF is kept in the browser (IndexedDB database `upsc-lib`) and, if it is 50 MB or less, uploaded to the private `books` bucket (run `supabase/schema.sql` once); the site keeps the total under 900 MB to stay inside Supabase's free 1 GB. Another device downloads the PDF when you open it.
 
+A dropdown in the reader chooses what selecting does: copy to notes, highlight (text selections, or drag a box on scanned pages), or remove highlights. Highlights sync in `tracker_state` as rectangles in PDF points. **Save PDF** writes them into the file as real highlight annotations (pdf-lib): straight back into the uploaded file in Chrome/Edge on a computer (File System Access API, handle kept in IndexedDB), otherwise through a save dialog or a download with the same name.
+
 In SFG analysis, selecting text in a solution offers the same **Copy to notes** button, which adds it to that question's notes.

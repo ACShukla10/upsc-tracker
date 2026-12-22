@@ -312,6 +312,11 @@ td.nw{white-space:nowrap}td.act{white-space:nowrap;text-align:right}
 .ntools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.npg{display:flex!important;align-items:center;gap:6px;font-size:13.5px;color:var(--mute)}.npg input{width:64px;padding:6px 8px;text-align:right}
 .nsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;min-height:320px}
 .nview.nhide .nsplit{grid-template-columns:minmax(0,1fr)}.nview.nhide .nbox{display:none}
+.nmode{min-height:32px;padding:5px 28px 5px 10px;font-size:13.5px;width:auto}
+.hlLayer{position:absolute;inset:0;z-index:1;pointer-events:none}.hlLayer i,.hlbox{position:absolute;background:rgba(255,212,0,.42);mix-blend-mode:multiply;border-radius:2px}
+.hlbox{z-index:4;outline:1px solid rgba(202,138,4,.8);pointer-events:none}
+.m-hl .npage{cursor:crosshair}.m-hl .textLayer span{cursor:text}.m-hl .textLayer ::selection{background:rgba(255,212,0,.5)}
+.m-erase .hlLayer{z-index:3}.m-erase .hlLayer i{pointer-events:auto;cursor:pointer;outline:1.5px dashed #b45309}.m-erase .hlLayer i:hover{background:rgba(239,68,68,.35)}
 .nread{overflow:auto;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .npages{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:min-content}
 .npage{position:relative;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);flex:none}.npage canvas{display:block}
@@ -494,7 +499,7 @@ const SECS=Object.fromEntries(Object.entries(BANK).map(([p,b])=>[p,b.s]));
 const KEY='upsc-tracker-v1',UKEY='upsc-tracker-ui-v1';
 let canStore=true;
 const SFG_REASONS=[['r1','Concept not clear'],['r2','Did not know the fact'],['r3','Knew it but forgot'],['r4','Silly mistake or misread'],['r5','Elimination went wrong'],['r6','Confused between two options'],['r7','Overthinking or changed answer'],['r8','Guessed'],['r9','Never studied this topic'],['r10','Ran out of time']].map(([id,n])=>({id,n}));
-const blank=()=>({v:1,log:{prelims:{},mains:{}},tests:{prelims:[],mains:[]},ans:{},custom:[],time:{entries:[],timer:null},goals:{},pre:{},sfg:{tests:[],notes:{},reasons:SFG_REASONS.map(r=>({...r}))},lib:{docs:[],notes:{}},demo:false});
+const blank=()=>({v:1,log:{prelims:{},mains:{}},tests:{prelims:[],mains:[]},ans:{},custom:[],time:{entries:[],timer:null},goals:{},pre:{},sfg:{tests:[],notes:{},reasons:SFG_REASONS.map(r=>({...r}))},lib:{docs:[],notes:{},hl:{}},demo:false});
 const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
 const DAYRE=/^\d{4}-\d{2}-\d{2}$/;
 function normLog(l){const out={};if(!isObj(l))return out;for(const[k,d]of Object.entries(l)){if(!DAYRE.test(k)||!isObj(d))continue;const r={};for(const[p,v]of Object.entries(d)){const n=Math.round(num(v));if(n>0)r[String(p)]=n}if(Object.keys(r).length)out[k]=r}return out}
@@ -522,8 +527,8 @@ function normSfg(x){const D=SFG_REASONS.map(r=>({...r}));if(!isObj(x))return{tes
     if(Object.keys(r).length)notes[id]=r}
   const rs=new Set(),reasons=Array.isArray(x.reasons)?x.reasons.filter(r=>isObj(r)&&typeof r.id==='string'&&r.id&&typeof r.n==='string'&&r.n.trim()&&!rs.has(r.id)&&rs.add(r.id)).map(r=>({id:r.id.slice(0,40),n:r.n.trim().slice(0,80)})):D;
   return{tests,notes,reasons}}
-function normLib(x){if(!isObj(x))return{docs:[],notes:{}};const seen=new Set();
-  const docs=(Array.isArray(x.docs)?x.docs:[]).filter(d=>isObj(d)&&typeof d.id==='string'&&/^pdf-[a-z0-9]{3,30}$/.test(d.id)&&!seen.has(d.id)&&seen.add(d.id)).map(d=>({id:d.id,name:String(d.name||'PDF').slice(0,200),pages:Math.max(1,Math.min(5000,Math.round(num(d.pages))||1)),size:Math.max(0,Math.round(num(d.size))),added:typeof d.added==='string'&&/^\d{4}-\d{2}-\d{2}/.test(d.added)?d.added.slice(0,40):new Date().toISOString(),...(d.cloud===true?{cloud:true}:{})}));
+function normLib(x){if(!isObj(x))return{docs:[],notes:{},hl:{}};const seen=new Set();
+  const docs=(Array.isArray(x.docs)?x.docs:[]).filter(d=>isObj(d)&&typeof d.id==='string'&&/^pdf-[a-z0-9]{3,30}$/.test(d.id)&&!seen.has(d.id)&&seen.add(d.id)).map(d=>({id:d.id,name:String(d.name||'PDF').slice(0,200),pages:Math.max(1,Math.min(5000,Math.round(num(d.pages))||1)),size:Math.max(0,Math.round(num(d.size))),added:typeof d.added==='string'&&/^\d{4}-\d{2}-\d{2}/.test(d.added)?d.added.slice(0,40):new Date().toISOString(),...(d.cloud===true?{cloud:true}:{}),...(typeof d.file==='string'&&/\.pdf$/i.test(d.file)?{file:d.file.slice(0,240)}:{})}));
   /* notes: {id:{n:name,h:html,u:updated,c:created}}. Older notes were keyed by their PDF's id: they keep that id and take the PDF's name */
   const notes={},NID=/^(pdf|note)-[a-z0-9]{3,30}$/;if(isObj(x.notes))for(const[id,v]of Object.entries(x.notes)){if(!NID.test(id)||!isObj(v))continue;const h=typeof v.h==='string'?v.h.slice(0,2e6):'';
     const nm=typeof v.n==='string'&&v.n.trim()?v.n.trim().slice(0,120):((docs.find(d=>d.id===id)||{}).name||'Notes');if(!h&&!(typeof v.n==='string'&&v.n.trim()))continue;
@@ -531,7 +536,11 @@ function normLib(x){if(!isObj(x))return{docs:[],notes:{}};const seen=new Set();
   const rawNote={};for(const y of Array.isArray(x.docs)?x.docs:[])if(isObj(y)&&typeof y.id==='string'&&typeof y.note==='string')rawNote[y.id]=y.note;
   for(const d of docs){const n=rawNote[d.id]||'';
     if(n&&notes[n])d.note=n;else if(notes[d.id])d.note=d.id}
-  return{docs,notes}}
+  /* highlights: {pdfId:[{id,p:page,r:[[x1,y1,x2,y2],…],t:text}]} in PDF points */
+  const hl={};if(isObj(x.hl))for(const[id,list]of Object.entries(x.hl)){const d=docs.find(y=>y.id===id);if(!d||!Array.isArray(list))continue;const seenH=new Set();
+    const L=list.filter(h=>isObj(h)&&typeof h.id==='string'&&/^h[a-z0-9]{3,30}$/.test(h.id)&&!seenH.has(h.id)&&seenH.add(h.id)).map(h=>({id:h.id,p:Math.round(num(h.p)),r:(Array.isArray(h.r)?h.r:[]).filter(r=>Array.isArray(r)&&r.length===4&&r.every(v=>isFinite(+v))).slice(0,200).map(r=>r.map(v=>+v)),t:typeof h.t==='string'?h.t.slice(0,300):''})).filter(h=>h.p>=1&&h.p<=d.pages&&h.r.length);
+    if(L.length)hl[id]=L}
+  return{docs,notes,hl}}
 function norm(o){const b=blank();if(!isObj(o))return b;
   const tests=a=>Array.isArray(a)?a.filter(isObj).map(t=>({id:String(t.id||uid()),name:String(t.name||'Test'),paper:String(t.paper||''),date:DAYRE.test(t.date)?t.date:today(),marks:num(t.marks),outOf:num(t.outOf)>0?num(t.outOf):250})):[];
   const custom=Array.isArray(o.custom)?o.custom.filter(c=>isObj(c)&&c.q).map(c=>({id:String(c.id||'c-'+uid()),paper:String(c.paper||'gs1'),year:Math.round(num(c.year))||new Date().getFullYear(),marks:num(c.marks),q:String(c.q),topic:String(c.topic||''),case:!!c.case})):[];
@@ -541,9 +550,9 @@ function norm(o){const b=blank();if(!isObj(o))return b;
     ans:normAns(o.ans),custom,time:{entries,timer},goals:normGoals(o.goals),pre:normPre(o.pre),sfg:normSfg(o.sfg),lib:normLib(o.lib),demo:!!o.demo}}
 function load(){try{const r=localStorage.getItem(KEY);return r?norm(JSON.parse(r)):blank()}catch(e){canStore=false;return blank()}}
 let S=load();
-let U={tab:'progress',lastMain:'progress',time:{view:'year',anchor:today(),date:today(),gf:'all',hf:'all',pie:'subj',per:'7',last:'polity'},mains:{gp:'all',hp:'all',tp:'all',view:'year',anchor:today(),date:today()},pyq:{paper:'gs1',year:'all',status:'all',sec:'all',search:''},pre:{year:'',subj:'all',status:'all',search:'',exOpen:true},sfg:{open:null,f:'wrong',q:null,subj:'all',asubj:'all',lastSubj:'p_polity',exOpen:true},notes:{open:null,zoom:1,panel:true,page:{}}};
+let U={tab:'progress',lastMain:'progress',time:{view:'year',anchor:today(),date:today(),gf:'all',hf:'all',pie:'subj',per:'7',last:'polity'},mains:{gp:'all',hp:'all',tp:'all',view:'year',anchor:today(),date:today()},pyq:{paper:'gs1',year:'all',status:'all',sec:'all',search:''},pre:{year:'',subj:'all',status:'all',search:'',exOpen:true},sfg:{open:null,f:'wrong',q:null,subj:'all',asubj:'all',lastSubj:'p_polity',exOpen:true},notes:{open:null,zoom:1,panel:true,page:{},mode:'copy',hlSaved:{}}};
 try{const u=JSON.parse(localStorage.getItem(UKEY)||'null');if(u){if(u.lastMain==='pyqs')U.lastMain='pyqs';if(u.lastPre==='sfg')U.lastPre='sfg';for(const k of ['mains','pyq','time','pre','sfg','notes'])Object.assign(U[k],u[k]||{});U.time.anchor=today();U.time.date=today();U.mains.anchor=today();U.mains.date=today();}}catch(e){}
-function saveUI(){try{localStorage.setItem(UKEY,JSON.stringify({lastMain:U.lastMain,lastPre:U.lastPre,notes:{open:U.notes.open,zoom:U.notes.zoom,panel:U.notes.panel,page:U.notes.page},sfg:{open:U.sfg.open,f:U.sfg.f,q:U.sfg.q,subj:U.sfg.subj,asubj:U.sfg.asubj,lastSubj:U.sfg.lastSubj,exOpen:U.sfg.exOpen},mains:{gp:U.mains.gp,hp:U.mains.hp,tp:U.mains.tp,view:U.mains.view},pyq:U.pyq,pre:U.pre,time:{mode:U.time.mode,last_m:U.time.last_m,last_p:U.time.last_p,view:U.time.view,gf:U.time.gf,hf:U.time.hf,pie:U.time.pie,per:U.time.per,last:U.time.last}}))}catch(e){}}
+function saveUI(){try{localStorage.setItem(UKEY,JSON.stringify({lastMain:U.lastMain,lastPre:U.lastPre,notes:{open:U.notes.open,zoom:U.notes.zoom,panel:U.notes.panel,page:U.notes.page,mode:U.notes.mode,hlSaved:U.notes.hlSaved},sfg:{open:U.sfg.open,f:U.sfg.f,q:U.sfg.q,subj:U.sfg.subj,asubj:U.sfg.asubj,lastSubj:U.sfg.lastSubj,exOpen:U.sfg.exOpen},mains:{gp:U.mains.gp,hp:U.mains.hp,tp:U.mains.tp,view:U.mains.view},pyq:U.pyq,pre:U.pre,time:{mode:U.time.mode,last_m:U.time.last_m,last_p:U.time.last_p,view:U.time.view,gf:U.time.gf,hf:U.time.hf,pie:U.time.pie,per:U.time.per,last:U.time.last}}))}catch(e){}}
 let SYNC=null;
 function saveLocal(){LC=null;TCc=null;try{localStorage.setItem(KEY,JSON.stringify(S));canStore=true;return true}catch(e){canStore=false;return false}}
 function save(){
@@ -1617,7 +1626,8 @@ async function libUnqueue(id){const up=(await kvGet('libup'))||{};delete up[id];
 let LIBP=null;
 function libdb(){if(!LIBP)LIBP=new Promise((res,rej)=>{try{const r=indexedDB.open('upsc-lib',1);r.onupgradeneeded=()=>{r.result.createObjectStore('pdf')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return LIBP}
 async function libTx(mode,fn){const db=await libdb();return new Promise((res,rej)=>{const tx=db.transaction('pdf',mode),st=tx.objectStore('pdf');let out;const r=fn(st);if(r)r.onsuccess=()=>{out=r.result};tx.oncomplete=()=>res(out);tx.onerror=tx.onabort=()=>rej(tx.error||new Error('idb'))})}
-const libPut=(id,blob)=>libTx('readwrite',st=>st.put(blob,id)),libGet=id=>libTx('readonly',st=>st.get(id)).catch(()=>null),libDel=id=>libTx('readwrite',st=>st.delete(id)).catch(()=>{});
+const libPut=(id,blob)=>libTx('readwrite',st=>st.put(blob,id)),libGet=id=>libTx('readonly',st=>st.get(id)).catch(()=>null),libDel=id=>libTx('readwrite',st=>{st.delete('h:'+id);return st.delete(id)}).catch(()=>{});
+const libPutHandle=(id,h)=>libTx('readwrite',st=>st.put(h,'h:'+id)).catch(()=>{}),libGetHandle=id=>libTx('readonly',st=>st.get('h:'+id)).catch(()=>null);
 const libDoc=id=>S.lib.docs.find(d=>d.id===id)||null;
 const libNote=id=>(S.lib.notes[id]||{}).h||'';
 const docNote=d=>d&&d.note&&S.lib.notes[d.note]?d.note:null;
@@ -1713,7 +1723,7 @@ document.addEventListener('selectionchange',()=>{const s=getSelection();if(SELB.
 addEventListener('scroll',()=>selHide(),true);addEventListener('resize',selHide);
 
 /* ---------- views ---------- */
-const NV={id:null,note:null,pdf:null,pages:[],io:null,live:new Set(),gen:0,scale:1,box:null,saveH:0,savedRange:null,base:null};
+const NV={id:null,note:null,mode:'copy',vp:{},pdf:null,pages:[],io:null,live:new Set(),gen:0,scale:1,box:null,saveH:0,savedRange:null,base:null};
 function renderNotes(){const el=$('#v-notes');if(!el)return;
   const d=U.notes.open&&libDoc(U.notes.open);if(U.notes.open&&!d){U.notes.open=null;saveUI()}
   if(d){if(NV.id===d.id&&el.querySelector('.nview'))return notesRefresh(d);return notesOpen(d)}
@@ -1728,8 +1738,13 @@ function renderNotes(){const el=$('#v-notes');if(!el)return;
   `<section class="card sempty"><h3>Read and take notes</h3><p class="sub">Upload a PDF (up to ${LIB_MAX_PAGES} pages). Select any text while reading and tap <b>Copy to notes</b>: it lands in the notes box beside the book as tidy paragraphs and bullets, with the page number.</p>
     <p class="sub">The notes box is a full editor (headings, bold, highlight, lists, undo) and downloads as a PDF. Your notes sync to your account, and so do PDFs up to 50 MB each.</p><button class="btn pri" data-act="nup">Upload a PDF</button></section>`}`}
 
-function notesUpload(reattach){const inp=document.createElement('input');inp.type='file';inp.accept='application/pdf,.pdf';
-  inp.addEventListener('change',async()=>{const f=inp.files&&inp.files[0];if(!f)return;
+/* Chrome and Edge on a computer can hand over the file itself (so Save can write highlights back into it); elsewhere a normal file chooser */
+async function notesUpload(reattach){
+  if(window.showOpenFilePicker&&self===top){try{const[fh]=await showOpenFilePicker({types:[{description:'PDF',accept:{'application/pdf':['.pdf']}}],multiple:false});return notesTake(await fh.getFile(),fh,reattach)}
+    catch(e){if(e&&e.name==='AbortError')return;console.warn('picker',e)}}
+  const inp=document.createElement('input');inp.type='file';inp.accept='application/pdf,.pdf';
+  inp.addEventListener('change',()=>{const f=inp.files&&inp.files[0];if(f)notesTake(f,null,reattach)});inp.click()}
+async function notesTake(f,fh,reattach){{
     if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf'){toast('Choose a PDF');return}
     if(f.size>LIB_MAX_MB*1048576){ask(`This PDF is ${fmtMB(f.size)}. The limit is ${LIB_MAX_MB} MB.`,()=>{},'OK');return}
     openModal(`<div class="mh"><h3>Opening the PDF</h3></div><p class="sub">${esc(f.name)}</p><div class="big"><i style="width:30%"></i></div>`);onClose=()=>false;
@@ -1739,16 +1754,15 @@ function notesUpload(reattach){const inp=document.createElement('input');inp.typ
     if(pages>LIB_MAX_PAGES){ask(`This PDF has ${pages} pages. The limit is ${LIB_MAX_PAGES}.`,()=>{},'OK');return}
     const blob=new Blob([f],{type:'application/pdf'});
     if(reattach){const d=libDoc(reattach);if(!d)return;
-      const go=async()=>{try{await libPut(d.id,blob)}catch(e){toast('This browser could not store the PDF');return}if(!d.cloud)libQueue(d.id);NV.id=null;renderNotes();toast('PDF attached')};
+      const go=async()=>{try{await libPut(d.id,blob)}catch(e){toast('This browser could not store the PDF');return}if(fh)libPutHandle(d.id,fh);d.file=f.name.slice(0,240);save();if(!d.cloud)libQueue(d.id);NV.id=null;renderNotes();toast('PDF attached')};
       if(d.pages!==pages||d.size!==f.size)ask(`This file (${pages} pages, ${fmtMB(f.size)}) is not the same as the one you uploaded (${d.pages} pages, ${fmtMB(d.size)}). Attach it anyway? Page numbers in your notes may not match.`,go,'Attach');else go();return}
     const same=S.lib.docs.find(d=>d.size===f.size&&d.pages===pages&&d.name===f.name);
-    if(same){try{await libPut(same.id,blob)}catch(e){}if(!same.cloud)libQueue(same.id);U.notes.open=same.id;saveUI();renderNotes();toast('Already in your notes. Opened it.');return}
+    if(same){try{await libPut(same.id,blob)}catch(e){}if(fh)libPutHandle(same.id,fh);if(!same.cloud)libQueue(same.id);U.notes.open=same.id;saveUI();renderNotes();toast('Already in your notes. Opened it.');return}
     const id='pdf-'+uid();
     try{await libPut(id,blob)}catch(e){ask('This browser could not store the PDF (it may be out of space). Free up space or try a smaller file.',()=>{},'OK');return}
-    const nm=f.name.replace(/\.pdf$/i,'').slice(0,200)||'PDF';S.lib.docs.push({id,name:nm,pages,size:f.size,added:new Date().toISOString(),note:newNote(nm)});save();libQueue(id);
+    const nm=f.name.replace(/\.pdf$/i,'').slice(0,200)||'PDF';S.lib.docs.push({id,name:nm,file:f.name.slice(0,240),pages,size:f.size,added:new Date().toISOString(),note:newNote(nm)});save();libQueue(id);if(fh)libPutHandle(id,fh);
     if(SYNC.active()&&f.size>BOOK_MAX)toast('Over 50 MB: this PDF stays on this device (your notes still sync)');
-    U.notes.open=id;saveUI();renderNotes()});
-  inp.click()}
+    U.notes.open=id;saveUI();renderNotes()}}
 
 function notesClose(){NV.gen++;if(NV.io){NV.io.disconnect();NV.io=null}if(NV.pdf){try{NV.pdf.destroy()}catch(e){}}NV.pdf=null;NV.pages=[];NV.live.clear();NV.id=null;NV.box=null;NV.savedRange=null}
 
@@ -1757,18 +1771,20 @@ const TB=[['undo','Undo','<path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/>'],[
   ['bold','Bold (Ctrl+B)','<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/>'],['italic','Italic (Ctrl+I)','<path d="M14 5h-4M14 19h-4M14 5l-4 14"/>'],['underline','Underline (Ctrl+U)','<path d="M7 4v7a5 5 0 0 0 10 0V4M5 20h14"/>'],['strikeThrough','Strikethrough','<path d="M5 12h14M16 6.5A4 3 0 0 0 12 5c-2.5 0-4 1.3-4 3 0 4 8 2.5 8 7 0 1.8-1.7 3-4 3a4.5 3.5 0 0 1-4.5-2"/>'],['mark','Highlight','<path d="m14 4 6 6-8 8H6v-6zM4 21h16"/>'],null,
   ['insertUnorderedList','Bullet list','<path d="M10 6h10M10 12h10M10 18h10"/><circle cx="5" cy="6" r="1.2" fill="currentColor"/><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="5" cy="18" r="1.2" fill="currentColor"/>'],['insertOrderedList','Numbered list','<path d="M10 6h10M10 12h10M10 18h10M4 5l1.5-1v5M4 13.5a1.5 1.5 0 1 1 2.4 1.2L4 17h3"/>'],['outdent','Decrease indent','<path d="M20 6H10M20 12h-8M20 18H10M7 9l-3 3 3 3"/>'],['indent','Increase indent','<path d="M20 6H10M20 12h-8M20 18H10M4 9l3 3-3 3"/>'],null,
   ['removeFormat','Clear formatting','<path d="M6 5h12M12 5l-3 14M4 20 20 4"/>']];
-async function notesOpen(d){notesClose();const el=$('#v-notes'),my=NV.gen;NV.id=d.id;
-  el.innerHTML=`<div class="nview ${U.notes.panel===false?'nhide':''}">
+async function notesOpen(d){notesClose();const el=$('#v-notes'),my=NV.gen;NV.id=d.id;NV.mode=U.notes.mode||'copy';
+  el.innerHTML=`<div class="nview ${U.notes.panel===false?'nhide':''} m-${NV.mode}">
     <div class="nbar"><button class="lnk" data-act="nback">‹ All PDFs</button><b class="nname" title="${esc(d.name)}">${esc(d.name)}</b>
       <span class="ntools"><label class="npg"><input type="number" min="1" max="${d.pages}" value="1" data-np aria-label="Page"> / ${d.pages}</label>
       <button class="btn sm" data-act="nz" data-v="-1" aria-label="Zoom out">−</button><button class="btn sm" data-act="nz" data-v="0" title="Fit width">Fit</button><button class="btn sm" data-act="nz" data-v="1" aria-label="Zoom in">+</button>
+      <select class="nmode" data-nmode aria-label="What selecting does"><option value="copy" ${NV.mode==='copy'?'selected':''}>Select: copy to notes</option><option value="hl" ${NV.mode==='hl'?'selected':''}>Select: highlight</option><option value="erase" ${NV.mode==='erase'?'selected':''}>Remove highlights</option></select>
+      <button class="btn sm pri" data-act="nsave" hidden>Save PDF</button>
       <button class="btn sm ntog" data-act="npanel">Notes</button><button class="btn sm ghost" data-act="nmore" aria-label="More">⋯</button></span></div>
     <div class="nsplit"><div class="nread" data-nread><div class="npages" data-npages><div class="empty">Opening…</div></div></div>
       <aside class="nbox" aria-label="Notes"><div class="nboxh"><select class="nsel" data-nsel aria-label="Which note">${noteOpts(docNote(d))}</select><button class="btn sm" data-act="ndl">Download PDF</button><button class="x nclose" data-act="npanel" aria-label="Hide notes">×</button></div>
         <div class="ntb" role="toolbar" aria-label="Formatting">${TB.map(b=>b?`<button type="button" data-cmd="${b[0]}" title="${b[1]}" aria-label="${b[1]}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${b[2]}</svg></button>`:'<i></i>').join('')}</div>
         <div class="ned" contenteditable="true" spellcheck="true" data-ned role="textbox" aria-multiline="true" aria-label="Notes" data-ph="Select text in the PDF and tap “Copy to notes”, or type here.">${docNote(d)?cleanNote(libNote(docNote(d))):''}</div>
         <div class="nfoot sub"><span data-nwc></span><span data-nsaved></span></div></aside></div></div>`;
-  NV.box=el.querySelector('[data-ned]');NV.note=docNote(d);NV.base=NV.box.innerHTML;notesLock();notesWc();scrollTo({top:0});notesFit();
+  NV.box=el.querySelector('[data-ned]');NV.note=docNote(d);NV.base=NV.box.innerHTML;notesLock();hlBar();notesWc();scrollTo({top:0});notesFit();
   let blob=await libGet(d.id);if(my!==NV.gen)return;
   const host=el.querySelector('[data-npages]');
   if(!blob&&d.cloud&&SYNC.active()){host.innerHTML=`<div class="empty">Downloading the PDF from your account (${fmtMB(d.size)})…</div>`;
@@ -1798,7 +1814,7 @@ function noteName(title,val,then){const md=openModal(`<div class="mh"><h3>${titl
 function notesFit(){const sp=$('#v-notes .nsplit');if(!sp)return;const top=sp.getBoundingClientRect().top+scrollY;sp.style.height=Math.max(320,innerHeight-top-14)+'px'}
 function notesScale(){const r=$('#v-notes [data-nread]');const w=Math.max(200,(r?r.clientWidth:600)-24);const fit=w/NV.pw;const z=U.notes.zoom||1;return fit*z}
 function notesLayout(first){const host=$('#v-notes [data-npages]');if(!host||!NV.pdf)return;const keep=first?0:notesCur();
-  NV.scale=notesScale();NV.live.forEach(p=>notesDrop(p));NV.live.clear();if(NV.io)NV.io.disconnect();
+  NV.scale=notesScale();NV.vp={};NV.live.forEach(p=>notesDrop(p));NV.live.clear();if(NV.io)NV.io.disconnect();
   const w=Math.floor(NV.pw*NV.scale),h=Math.floor(NV.pw*NV.scale*NV.ratio);
   host.innerHTML=Array.from({length:NV.pdf.numPages},(_,i)=>`<div class="npage" data-p="${i+1}" style="width:${w}px;height:${h}px"><span class="npn">${i+1}</span></div>`).join('');
   NV.pages=[...host.children];
@@ -1816,7 +1832,7 @@ async function notesDraw(n){if(NV.live.has(n)||!NV.pdf)return;NV.live.add(n);con
     const tc=await pg.getTextContent();if(my!==NV.gen||!NV.live.has(n))return;
     if(!tc.items.some(t=>t.str&&t.str.trim())){div.classList.add('noText');div.title='No text on this page to select (it is a scanned image)'}
     await window.pdfjsLib.renderTextLayer({textContentSource:tc,container:tl,viewport:vp,textDivs:[]}).promise;
-    const end=document.createElement('div');end.className='endOfContent';tl.appendChild(end);
+    const end=document.createElement('div');end.className='endOfContent';tl.appendChild(end);NV.vp[n]=vp;hlPaint(n);
     pg.cleanup()}catch(e){if(my===NV.gen)console.warn('page',n,e)}}
 function notesDrop(n){if(!NV.live.has(n))return;const s=getSelection();const div=NV.pages[n-1];
   if(div&&s&&!s.isCollapsed&&s.rangeCount&&div.contains(s.getRangeAt(0).commonAncestorContainer))return;  /* keep a page that holds the current selection */
@@ -1841,6 +1857,65 @@ function notesInsert(html){const box=NV.box;if(!box)return;if(!NV.note){const d=
   const last=box.querySelector('p.src:last-of-type')||box.lastElementChild;if(last&&last.scrollIntoView)last.scrollIntoView({block:'nearest',behavior:'smooth'});
   NV.savedRange=null;box.classList.add('flash');setTimeout(()=>box.classList.remove('flash'),600);notesWc();notesSave(true);
   const v=$('#v-notes .nview');if(v&&U.notes.panel===false){U.notes.panel=true;saveUI();v.classList.remove('nhide');setTimeout(()=>notesLayout(),60)}}
+
+/* ---------- highlights on the PDF ----------
+   Each highlight is a list of rectangles in the PDF's own coordinates (points, origin bottom-left),
+   so it stays in place at any zoom and can be written into the file as a real highlight annotation. */
+const hlOf=id=>S.lib.hl[id]||[];
+const hlSig=id=>hlOf(id).map(h=>h.id).sort().join(',');
+const hlDirty=id=>hlSig(id)!==((U.notes.hlSaved||{})[id]||'');
+const HL_COL='rgba(255,212,0,.42)';
+function hlPaint(n){const div=NV.pages[n-1],vp=NV.vp[n];if(!div||!vp||!NV.live.has(n))return;
+  let L=div.querySelector('.hlLayer');if(!L){L=document.createElement('div');L.className='hlLayer';const tl=div.querySelector('.textLayer');div.insertBefore(L,tl||null)}
+  L.innerHTML=hlOf(NV.id).filter(h=>h.p===n).map(h=>h.r.map(r=>{const v=vp.convertToViewportRectangle(r),x=Math.min(v[0],v[2]),y=Math.min(v[1],v[3]);
+    return`<i data-h="${h.id}" title="${NV.mode==='erase'?'Click to remove this highlight':''}" style="left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${Math.abs(v[2]-v[0]).toFixed(1)}px;height:${Math.abs(v[3]-v[1]).toFixed(1)}px"></i>`}).join('')).join('')}
+function hlRepaint(){NV.live.forEach(n=>hlPaint(n));hlBar()}
+function hlBar(){const b=$('#v-notes [data-act=nsave]');if(!b||!NV.id)return;const n=hlOf(NV.id).length,dirty=hlDirty(NV.id);b.hidden=!dirty;b.textContent=dirty?'Save PDF':'Saved'}
+/* page-local pixel box -> PDF rectangle */
+function hlToPdf(n,x1,y1,x2,y2){const vp=NV.vp[n],a=vp.convertToPdfPoint(x1,y1),b=vp.convertToPdfPoint(x2,y2);
+  return[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[0],b[0]),Math.max(a[1],b[1])].map(v=>Math.round(v*100)/100)}
+function hlAdd(n,rects,text){if(!rects.length||!NV.id)return;(S.lib.hl[NV.id]=S.lib.hl[NV.id]||[]).push({id:'h'+uid(),p:n,r:rects.slice(0,200),t:String(text||'').slice(0,300)});save();hlPaint(n);hlBar()}
+/* highlight a text selection: one box per line, per page */
+function hlFromRange(range){const txt=range.toString();let added=0;
+  for(const div of NV.pages){if(!NV.live.has(+div.dataset.p)||!range.intersectsNode(div))continue;const n=+div.dataset.p,pr=div.getBoundingClientRect();
+    const rs=[...range.getClientRects()].filter(r=>r.width>1&&r.height>1&&r.left+r.width/2>=pr.left&&r.left+r.width/2<=pr.right&&r.top+r.height/2>=pr.top&&r.top+r.height/2<=pr.bottom)
+      .map(r=>({l:r.left-pr.left,t:r.top-pr.top,r:r.right-pr.left,b:r.bottom-pr.top})).sort((a,b)=>a.t-b.t||a.l-b.l);
+    const lines=[];for(const r of rs){const l=lines.find(x=>Math.abs((x.t+x.b)/2-(r.t+r.b)/2)<Math.min(x.b-x.t,r.b-r.t)*0.5&&r.l<=x.r+(r.b-r.t)&&r.r>=x.l-(r.b-r.t));
+      if(l){l.l=Math.min(l.l,r.l);l.r=Math.max(l.r,r.r);l.t=Math.min(l.t,r.t);l.b=Math.max(l.b,r.b)}else lines.push({...r})}
+    if(lines.length){hlAdd(n,lines.map(l=>hlToPdf(n,l.l,l.t,l.r,l.b)),txt);added++}}
+  return added}
+async function hlSave(d){const blob=await libGet(d.id);if(!blob){toast('The PDF is not on this device. Choose the file first.');return}
+  const b=$('#v-notes [data-act=nsave]');if(b){b.disabled=true;b.textContent='Saving…'}
+  try{await loadScript('https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js');
+    const out=await hlBuild(window.PDFLib,await blob.arrayBuffer(),hlOf(d.id));
+    const name=d.file||(d.name+'.pdf');let how='';
+    /* 1) the file you picked when uploading (Chrome / Edge on a computer) */
+    const fh=await libGetHandle(d.id);
+    if(fh){try{let ok=await fh.queryPermission({mode:'readwrite'});if(ok!=='granted')ok=await fh.requestPermission({mode:'readwrite'});
+      if(ok==='granted'){const w=await fh.createWritable();await w.write(out);await w.close();how='file'}}catch(e){console.warn('save to file',e)}}
+    /* 2) ask where to save, starting with the same name */
+    if(!how&&window.showSaveFilePicker&&self===top){try{const h2=await showSaveFilePicker({suggestedName:name,types:[{description:'PDF',accept:{'application/pdf':['.pdf']}}]});
+      const w=await h2.createWritable();await w.write(out);await w.close();await libPutHandle(d.id,h2);how='picked'}catch(e){if(e&&e.name==='AbortError'){hlBar();if(b)b.disabled=false;return}console.warn(e)}}
+    /* 3) a download with the same name */
+    if(!how){await saveFile(name,out);how='download'}
+    (U.notes.hlSaved=U.notes.hlSaved||{})[d.id]=hlSig(d.id);saveUI();
+    toast(how==='file'?`Saved into ${name}`:how==='picked'?'PDF saved':`Downloaded ${name}. Replace the original with it to keep the highlights.`)}
+  catch(e){console.warn(e);toast('Could not save the PDF. Check your connection and try again.')}
+  if(b)b.disabled=false;hlBar()}
+/* write the highlights into the PDF as real highlight annotations (with their own appearance, so every reader shows them) */
+async function hlBuild(L,bytes,list){const{PDFDocument,PDFName,PDFString}=L;
+  const pdf=await PDFDocument.load(bytes,{ignoreEncryption:true,updateMetadata:false}),ctx=pdf.context,pages=pdf.getPages();
+  /* drop highlights this site wrote before, so saving twice does not double them */
+  for(const pg of pages){const an=pg.node.Annots&&pg.node.Annots();if(!an)continue;
+    for(let i=an.size()-1;i>=0;i--){const a=ctx.lookup(an.get(i));const nm=a&&a.get&&a.get(PDFName.of('NM'));if(nm&&/^upsc-/.test(nm.decodeText?nm.decodeText():String(nm)))an.remove(i)}}
+  const gs=ctx.register(ctx.obj({Type:'ExtGState',BM:'Multiply',ca:0.42,CA:0.42}));
+  for(const h of list){const pg=pages[h.p-1];if(!pg)continue;const R=h.r;
+    const bb=[Math.min(...R.map(r=>r[0])),Math.min(...R.map(r=>r[1])),Math.max(...R.map(r=>r[2])),Math.max(...R.map(r=>r[3]))];
+    const f=v=>(+v).toFixed(2);
+    const ap=ctx.register(ctx.stream(`/GS0 gs 1 0.83 0 rg ${R.map(r=>`${f(r[0])} ${f(r[1])} ${f(r[2]-r[0])} ${f(r[3]-r[1])} re`).join(' ')} f`,{Type:'XObject',Subtype:'Form',BBox:bb,Resources:{ExtGState:{GS0:gs}}}));
+    const an=ctx.obj({Type:'Annot',Subtype:'Highlight',Rect:bb,QuadPoints:R.flatMap(r=>[r[0],r[3],r[2],r[3],r[0],r[1],r[2],r[1]]),C:[1,0.83,0],F:4,NM:PDFString.of('upsc-'+h.id),T:PDFString.of('UPSC Tracker'),Contents:PDFString.of(h.t||''),AP:{N:ap}});
+    pg.node.addAnnot(ctx.register(an))}
+  return new Blob([await pdf.save()],{type:'application/pdf'})}
 
 /* ---------- notes -> PDF ---------- */
 async function notesPdf(nid){const d={name:S.lib.notes[nid].n};await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js');
@@ -1893,6 +1968,7 @@ function bindNotes(){const el=$('#v-notes');
     if(a==='nback'){notesSave(true);if(d&&NV.pdf){(U.notes.page=U.notes.page||{})[d.id]=notesCur()}U.notes.open=null;saveUI();renderNotes();scrollTo({top:0});return}
     if(!d)return;
     if(a==='nre'){notesUpload(d.id);return}
+    if(a==='nsave'){hlSave(d);return}
     if(a==='nz'){const v=+b.dataset.v,z=U.notes.zoom||1;U.notes.zoom=v===0?1:Math.max(.5,Math.min(3,Math.round((z+(v>0?.25:-.25))*100)/100));saveUI();notesLayout();return}
     if(a==='npanel'){const v=el.querySelector('.nview');U.notes.panel=U.notes.panel===false;saveUI();v.classList.toggle('nhide',U.notes.panel===false);setTimeout(()=>notesLayout(),60);return}
     if(a==='ndl'){notesSave(true);const nid=NV.note;if(!nid||!libNote(nid).replace(/<[^>]+>/g,'').trim()){toast('The notes box is empty');return}
@@ -1903,8 +1979,23 @@ function bindNotes(){const el=$('#v-notes');
       <div class="fm"><label>Name<input type="text" id="nren" maxlength="200" value="${esc(d.name)}"></label>
       <div class="mf"><button type="button" class="btn ghost dan" id="ndel">Delete PDF</button><span class="sp"></span><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn pri" id="nsv">Save</button></div></div>`);
       $('#nsv').onclick=()=>{const v=$('#nren').value.trim();if(v){d.name=v.slice(0,200);save();el.querySelector('.nname').textContent=d.name}closeModal(true)};
-      $('#ndel').onclick=()=>ask(`Delete the PDF “${d.name}”? Your notes stay; you can open them from any other PDF.`,()=>{closeModal(true);S.lib.docs=S.lib.docs.filter(x=>x!==d);libDel(d.id);libUnqueue(d.id);notesClose();U.notes.open=null;saveUI();save();renderNotes();toast('Deleted')},'Delete');return}});
-  el.addEventListener('change',e=>{if(e.target.dataset.nsel!=null){const v=e.target.value,d=NV.id&&libDoc(NV.id),cur=NV.note;if(!d)return;
+      $('#ndel').onclick=()=>ask(`Delete the PDF “${d.name}”? Your notes stay; you can open them from any other PDF.`,()=>{closeModal(true);S.lib.docs=S.lib.docs.filter(x=>x!==d);delete S.lib.hl[d.id];libDel(d.id);libUnqueue(d.id);notesClose();U.notes.open=null;saveUI();save();renderNotes();toast('Deleted')},'Delete');return}});
+  /* highlight: a text selection is highlighted as soon as you let go; on a scanned page, drag a box */
+  const hlSel=()=>setTimeout(()=>{if(NV.mode!=='hl'||!NV.id)return;const s=getSelection();if(!s||s.isCollapsed||!s.rangeCount)return;const r=s.getRangeAt(0);
+    const node=r.commonAncestorContainer.nodeType===1?r.commonAncestorContainer:r.commonAncestorContainer.parentNode;if(!el.querySelector('[data-npages]')||!el.querySelector('[data-npages]').contains(node))return;
+    if(hlFromRange(r))s.removeAllRanges()},10);
+  document.addEventListener('mouseup',hlSel);document.addEventListener('touchend',hlSel);
+  el.addEventListener('pointerdown',e=>{if(NV.mode!=='hl'||e.button!==0)return;const pg=e.target.closest('.npage');if(!pg||e.target.closest('.textLayer span')||!NV.vp[+pg.dataset.p])return;
+    e.preventDefault();const n=+pg.dataset.p,pr=pg.getBoundingClientRect(),x0=e.clientX-pr.left,y0=e.clientY-pr.top,bx=document.createElement('i');bx.className='hlbox';pg.appendChild(bx);pg.setPointerCapture(e.pointerId);
+    const mv=ev=>{const x=ev.clientX-pr.left,y=ev.clientY-pr.top;Object.assign(bx.style,{left:Math.min(x,x0)+'px',top:Math.min(y,y0)+'px',width:Math.abs(x-x0)+'px',height:Math.abs(y-y0)+'px'})};
+    const end=ev=>{pg.removeEventListener('pointermove',mv);pg.removeEventListener('pointerup',end);pg.removeEventListener('pointercancel',end);bx.remove();
+      const x=ev.clientX-pr.left,y=ev.clientY-pr.top;if(ev.type==='pointerup'&&Math.abs(x-x0)>6&&Math.abs(y-y0)>6)hlAdd(n,[hlToPdf(n,Math.min(x,x0),Math.min(y,y0),Math.max(x,x0),Math.max(y,y0))],'')};
+    pg.addEventListener('pointermove',mv);pg.addEventListener('pointerup',end);pg.addEventListener('pointercancel',end)});
+  el.addEventListener('click',e=>{const i=e.target.closest('.hlLayer i');if(!i||NV.mode!=='erase'||!NV.id)return;const id=i.dataset.h;
+    S.lib.hl[NV.id]=hlOf(NV.id).filter(h=>h.id!==id);if(!S.lib.hl[NV.id].length)delete S.lib.hl[NV.id];save();hlRepaint();toast('Highlight removed')});
+  el.addEventListener('change',e=>{if(e.target.dataset.nmode!=null){NV.mode=U.notes.mode=e.target.value;saveUI();const v=el.querySelector('.nview');v.classList.remove('m-copy','m-hl','m-erase');v.classList.add('m-'+NV.mode);selHide();
+      if(NV.mode==='erase'&&!hlOf(NV.id).length)toast('No highlights in this PDF yet');return}
+    if(e.target.dataset.nsel!=null){const v=e.target.value,d=NV.id&&libDoc(NV.id),cur=NV.note;if(!d)return;
       if(v==='__new'){e.target.value=cur||'';noteName('New note',`${d.name} notes`.slice(0,120),n=>{notesSwitch(newNote(n));toast('New note started')});return}
       if(v==='__ren'){e.target.value=cur;noteName('Rename note',S.lib.notes[cur].n,n=>{S.lib.notes[cur].n=n;S.lib.notes[cur].u=new Date().toISOString();save();$('#v-notes [data-nsel]').innerHTML=noteOpts(cur)});return}
       if(v==='__del'){e.target.value=cur;const used=S.lib.docs.filter(x=>x.note===cur).length;
@@ -1920,7 +2011,7 @@ function bindNotes(){const el=$('#v-notes');
   document.addEventListener('selectionchange',()=>{const s=getSelection();if(NV.box&&s&&s.rangeCount&&NV.box.contains(s.getRangeAt(0).startContainer))NV.savedRange=s.getRangeAt(0).cloneRange()});
   let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(U.tab==='notes'){notesFit();if(NV.pdf)notesLayout()}},250)});
   /* select in the PDF -> Copy to notes */
-  watchSel(node=>{const tl=node&&node.closest&&node.closest('#v-notes .npage');return tl||null},(txt,r,page)=>{const d=NV.id&&libDoc(NV.id);if(!d)return;
+  watchSel(node=>{if(NV.mode!=='copy')return null;const tl=node&&node.closest&&node.closest('#v-notes .npage');return tl||null},(txt,r,page)=>{const d=NV.id&&libDoc(NV.id);if(!d)return;
     const p1=+page.dataset.p,end=r.endContainer.nodeType===1?r.endContainer:r.endContainer.parentNode,pe=end.closest&&end.closest('.npage'),p2=pe?+pe.dataset.p:p1;
     const t2=pdfSelText(r);notesInsert(copyHTML(t2,`${d.name}, p. ${p1===p2?p1:p1+'–'+p2}`));try{navigator.clipboard&&navigator.clipboard.writeText(copyText(t2)).catch(()=>{})}catch(x){}getSelection().removeAllRanges();toast('Copied to notes')});
   addEventListener('pagehide',()=>notesSave(true));document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')notesSave(true)})}
