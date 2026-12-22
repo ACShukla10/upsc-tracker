@@ -80,6 +80,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 #outBtn{background:#fff;color:#111827;border-color:#d4d7dd}#outBtn:hover{background:#f1f2f4;border-color:#b9bdc6}
 .btn.ico{width:36px;padding:0;justify-content:center}.btn.ico svg{width:17px;height:17px;display:block}
 main{max-width:1100px;margin:auto;padding:22px max(4vw,14px) 80px}
+body.wide main{max-width:none;padding:12px 16px 12px}
 .view{display:none}
 @media(max-width:600px){.top .in{gap:8px;padding-block:8px}.tabs{order:3;width:100%}.tabs button{flex:1}.saved{font-size:0;width:9px;height:9px;flex:none;border-radius:50%;background:var(--line2);overflow:hidden}.saved[data-st=synced]{background:var(--acc)}.saved[data-st=syncing],.saved[data-st=pending],.saved[data-st=offline],.saved[data-st=error],.saved[data-st=connecting]{background:var(--ravg)}.top .in:has(#authBtn:not([hidden])) .saved{display:none}.hbt{gap:6px}.hbt .btn.sm,.top #authBtn{padding-inline:10px}.btn.ico{width:34px}.brand{gap:7px}}.view.on{display:block}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
@@ -309,10 +310,8 @@ td.nw{white-space:nowrap}td.act{white-space:nowrap;text-align:right}
 .nview{display:grid;gap:10px}
 .nbar{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}.nname{flex:1 1 160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
 .ntools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.npg{display:flex!important;align-items:center;gap:6px;font-size:13.5px;color:var(--mute)}.npg input{width:64px;padding:6px 8px;text-align:right}
-.nsplit{display:grid;grid-template-columns:minmax(0,1fr) 12px minmax(0,var(--nw,40%));min-height:320px}
-.nview.nhide .nsplit{grid-template-columns:minmax(0,1fr)}.nview.nhide .nbox,.nview.nhide .ndiv{display:none}
-.ndiv{cursor:col-resize;touch-action:none;position:relative;outline:none}.ndiv::after{content:'';position:absolute;top:50%;left:50%;width:4px;height:44px;margin:-22px 0 0 -2px;border-radius:2px;background:var(--line2)}
-.ndiv:hover::after,.ndiv:focus-visible::after,.nsplit.dragging .ndiv::after{background:var(--pri)}.nsplit.dragging{user-select:none;-webkit-user-select:none}
+.nsplit{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;min-height:320px}
+.nview.nhide .nsplit{grid-template-columns:minmax(0,1fr)}.nview.nhide .nbox{display:none}
 .nread{overflow:auto;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .npages{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:min-content}
 .npage{position:relative;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12);flex:none}.npage canvas{display:block}
@@ -542,9 +541,9 @@ function norm(o){const b=blank();if(!isObj(o))return b;
     ans:normAns(o.ans),custom,time:{entries,timer},goals:normGoals(o.goals),pre:normPre(o.pre),sfg:normSfg(o.sfg),lib:normLib(o.lib),demo:!!o.demo}}
 function load(){try{const r=localStorage.getItem(KEY);return r?norm(JSON.parse(r)):blank()}catch(e){canStore=false;return blank()}}
 let S=load();
-let U={tab:'progress',lastMain:'progress',time:{view:'year',anchor:today(),date:today(),gf:'all',hf:'all',pie:'subj',per:'7',last:'polity'},mains:{gp:'all',hp:'all',tp:'all',view:'year',anchor:today(),date:today()},pyq:{paper:'gs1',year:'all',status:'all',sec:'all',search:''},pre:{year:'',subj:'all',status:'all',search:'',exOpen:true},sfg:{open:null,f:'wrong',q:null,subj:'all',asubj:'all',lastSubj:'p_polity',exOpen:true},notes:{open:null,zoom:1,panel:true,page:{},split:40}};
+let U={tab:'progress',lastMain:'progress',time:{view:'year',anchor:today(),date:today(),gf:'all',hf:'all',pie:'subj',per:'7',last:'polity'},mains:{gp:'all',hp:'all',tp:'all',view:'year',anchor:today(),date:today()},pyq:{paper:'gs1',year:'all',status:'all',sec:'all',search:''},pre:{year:'',subj:'all',status:'all',search:'',exOpen:true},sfg:{open:null,f:'wrong',q:null,subj:'all',asubj:'all',lastSubj:'p_polity',exOpen:true},notes:{open:null,zoom:1,panel:true,page:{}}};
 try{const u=JSON.parse(localStorage.getItem(UKEY)||'null');if(u){if(u.lastMain==='pyqs')U.lastMain='pyqs';if(u.lastPre==='sfg')U.lastPre='sfg';for(const k of ['mains','pyq','time','pre','sfg','notes'])Object.assign(U[k],u[k]||{});U.time.anchor=today();U.time.date=today();U.mains.anchor=today();U.mains.date=today();}}catch(e){}
-function saveUI(){try{localStorage.setItem(UKEY,JSON.stringify({lastMain:U.lastMain,lastPre:U.lastPre,notes:{open:U.notes.open,zoom:U.notes.zoom,panel:U.notes.panel,page:U.notes.page,split:U.notes.split},sfg:{open:U.sfg.open,f:U.sfg.f,q:U.sfg.q,subj:U.sfg.subj,asubj:U.sfg.asubj,lastSubj:U.sfg.lastSubj,exOpen:U.sfg.exOpen},mains:{gp:U.mains.gp,hp:U.mains.hp,tp:U.mains.tp,view:U.mains.view},pyq:U.pyq,pre:U.pre,time:{mode:U.time.mode,last_m:U.time.last_m,last_p:U.time.last_p,view:U.time.view,gf:U.time.gf,hf:U.time.hf,pie:U.time.pie,per:U.time.per,last:U.time.last}}))}catch(e){}}
+function saveUI(){try{localStorage.setItem(UKEY,JSON.stringify({lastMain:U.lastMain,lastPre:U.lastPre,notes:{open:U.notes.open,zoom:U.notes.zoom,panel:U.notes.panel,page:U.notes.page},sfg:{open:U.sfg.open,f:U.sfg.f,q:U.sfg.q,subj:U.sfg.subj,asubj:U.sfg.asubj,lastSubj:U.sfg.lastSubj,exOpen:U.sfg.exOpen},mains:{gp:U.mains.gp,hp:U.mains.hp,tp:U.mains.tp,view:U.mains.view},pyq:U.pyq,pre:U.pre,time:{mode:U.time.mode,last_m:U.time.last_m,last_p:U.time.last_p,view:U.time.view,gf:U.time.gf,hf:U.time.hf,pie:U.time.pie,per:U.time.per,last:U.time.last}}))}catch(e){}}
 let SYNC=null;
 function saveLocal(){LC=null;TCc=null;try{localStorage.setItem(KEY,JSON.stringify(S));canStore=true;return true}catch(e){canStore=false;return false}}
 function save(){
@@ -620,7 +619,7 @@ function setTab(t,push){if(t==='mains')t=U.lastMain||'progress';if(t==='pre')t=U
   const top=t==='progress'||t==='pyqs'?'mains':t==='sfg'||t==='prelims'?'prelims':t;if(top==='mains'){U.lastMain=t;saveUI()}if(top==='prelims'){U.lastPre=t;saveUI()}
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===top));
   $('#subnav').hidden=top!=='mains';$('#subnavP').hidden=top!=='prelims';document.querySelectorAll('.subnav [data-sub]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sub===t));
-  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===({pyqs:'v-pyqs',time:'v-time',prelims:'v-prelims',sfg:'v-sfg',notes:'v-notes'}[t]||'v-mains')));
+  document.body.classList.toggle('wide',t==='notes');document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===({pyqs:'v-pyqs',time:'v-time',prelims:'v-prelims',sfg:'v-sfg',notes:'v-notes'}[t]||'v-mains')));
   if(push&&location.hash!=='#'+t){try{history.replaceState(null,'','#'+t)}catch(e){location.hash=t}}
   render();}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab==='prelims'?'pre':b.dataset.tab,true)});
@@ -1764,8 +1763,7 @@ async function notesOpen(d){notesClose();const el=$('#v-notes'),my=NV.gen;NV.id=
       <span class="ntools"><label class="npg"><input type="number" min="1" max="${d.pages}" value="1" data-np aria-label="Page"> / ${d.pages}</label>
       <button class="btn sm" data-act="nz" data-v="-1" aria-label="Zoom out">−</button><button class="btn sm" data-act="nz" data-v="0" title="Fit width">Fit</button><button class="btn sm" data-act="nz" data-v="1" aria-label="Zoom in">+</button>
       <button class="btn sm ntog" data-act="npanel">Notes</button><button class="btn sm ghost" data-act="nmore" aria-label="More">⋯</button></span></div>
-    <div class="nsplit" style="--nw:${Math.max(25,Math.min(70,U.notes.split||40))}%"><div class="nread" data-nread><div class="npages" data-npages><div class="empty">Opening…</div></div></div>
-      <div class="ndiv" data-ndiv role="separator" aria-orientation="vertical" aria-label="Drag to resize the notes" tabindex="0"></div>
+    <div class="nsplit"><div class="nread" data-nread><div class="npages" data-npages><div class="empty">Opening…</div></div></div>
       <aside class="nbox" aria-label="Notes"><div class="nboxh"><select class="nsel" data-nsel aria-label="Which note">${noteOpts(docNote(d))}</select><button class="btn sm" data-act="ndl">Download PDF</button><button class="x nclose" data-act="npanel" aria-label="Hide notes">×</button></div>
         <div class="ntb" role="toolbar" aria-label="Formatting">${TB.map(b=>b?`<button type="button" data-cmd="${b[0]}" title="${b[1]}" aria-label="${b[1]}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${b[2]}</svg></button>`:'<i></i>').join('')}</div>
         <div class="ned" contenteditable="true" spellcheck="true" data-ned role="textbox" aria-multiline="true" aria-label="Notes" data-ph="Select text in the PDF and tap “Copy to notes”, or type here.">${docNote(d)?cleanNote(libNote(docNote(d))):''}</div>
@@ -1797,7 +1795,7 @@ function noteName(title,val,then){const md=openModal(`<div class="mh"><h3>${titl
   <div class="mf"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save</button></div></form>`);
   const i=md.querySelector('[name=n]');setTimeout(()=>{i.focus();i.select()},30);
   md.querySelector('#nnf').addEventListener('submit',e=>{e.preventDefault();const v=i.value.trim().replace(/\s+/g,' ');if(!v)return;closeModal(true);then(v)})}
-function notesFit(){const sp=$('#v-notes .nsplit');if(!sp)return;const top=sp.getBoundingClientRect().top+scrollY;sp.style.height=Math.max(320,innerHeight-top-12)+'px'}
+function notesFit(){const sp=$('#v-notes .nsplit');if(!sp)return;const top=sp.getBoundingClientRect().top+scrollY;sp.style.height=Math.max(320,innerHeight-top-14)+'px'}
 function notesScale(){const r=$('#v-notes [data-nread]');const w=Math.max(200,(r?r.clientWidth:600)-24);const fit=w/NV.pw;const z=U.notes.zoom||1;return fit*z}
 function notesLayout(first){const host=$('#v-notes [data-npages]');if(!host||!NV.pdf)return;const keep=first?0:notesCur();
   NV.scale=notesScale();NV.live.forEach(p=>notesDrop(p));NV.live.clear();if(NV.io)NV.io.disconnect();
@@ -1906,13 +1904,6 @@ function bindNotes(){const el=$('#v-notes');
       <div class="mf"><button type="button" class="btn ghost dan" id="ndel">Delete PDF</button><span class="sp"></span><button type="button" class="btn" data-close>Cancel</button><button type="button" class="btn pri" id="nsv">Save</button></div></div>`);
       $('#nsv').onclick=()=>{const v=$('#nren').value.trim();if(v){d.name=v.slice(0,200);save();el.querySelector('.nname').textContent=d.name}closeModal(true)};
       $('#ndel').onclick=()=>ask(`Delete the PDF “${d.name}”? Your notes stay; you can open them from any other PDF.`,()=>{closeModal(true);S.lib.docs=S.lib.docs.filter(x=>x!==d);libDel(d.id);libUnqueue(d.id);notesClose();U.notes.open=null;saveUI();save();renderNotes();toast('Deleted')},'Delete');return}});
-  /* drag the divider to make the notes wider or narrower */
-  el.addEventListener('pointerdown',e=>{const dv=e.target.closest('[data-ndiv]');if(!dv)return;e.preventDefault();const sp=dv.parentNode,box=sp.getBoundingClientRect();dv.setPointerCapture(e.pointerId);sp.classList.add('dragging');
-    const mv=ev=>{const pc=Math.max(25,Math.min(70,(box.right-ev.clientX)/box.width*100));sp.style.setProperty('--nw',pc.toFixed(1)+'%');U.notes.split=Math.round(pc)};
-    const upf=()=>{dv.removeEventListener('pointermove',mv);dv.removeEventListener('pointerup',upf);dv.removeEventListener('pointercancel',upf);sp.classList.remove('dragging');saveUI();notesLayout()};
-    dv.addEventListener('pointermove',mv);dv.addEventListener('pointerup',upf);dv.addEventListener('pointercancel',upf)});
-  el.addEventListener('keydown',e=>{const dv=e.target.closest&&e.target.closest('[data-ndiv]');if(!dv||!/^Arrow(Left|Right)$/.test(e.key))return;e.preventDefault();
-    U.notes.split=Math.max(25,Math.min(70,(U.notes.split||40)+(e.key==='ArrowLeft'?5:-5)));dv.parentNode.style.setProperty('--nw',U.notes.split+'%');saveUI();clearTimeout(NV.dvH);NV.dvH=setTimeout(()=>notesLayout(),300)});
   el.addEventListener('change',e=>{if(e.target.dataset.nsel!=null){const v=e.target.value,d=NV.id&&libDoc(NV.id),cur=NV.note;if(!d)return;
       if(v==='__new'){e.target.value=cur||'';noteName('New note',`${d.name} notes`.slice(0,120),n=>{notesSwitch(newNote(n));toast('New note started')});return}
       if(v==='__ren'){e.target.value=cur;noteName('Rename note',S.lib.notes[cur].n,n=>{S.lib.notes[cur].n=n;S.lib.notes[cur].u=new Date().toISOString();save();$('#v-notes [data-nsel]').innerHTML=noteOpts(cur)});return}
