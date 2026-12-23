@@ -296,8 +296,11 @@ td.nw{white-space:nowrap}td.act{white-space:nowrap;text-align:right}
 @media(max-width:520px){.po.ro{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px}.po .tag{grid-column:2;margin:2px 0 0;padding:0;align-self:start}.sflt button{padding-inline:9px}}
 .rv{display:grid;gap:8px;margin-top:14px;padding:14px;background:var(--soft);border-radius:10px;align-content:start}
 .sqb{display:flex;flex-direction:column}.sqb .rv{order:-1}.sqb .sqs{margin-top:14px}
-@media(min-width:900px){.sqb{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:22px;align-items:start;margin-top:14px}.sqb.one{grid-template-columns:minmax(0,1fr)}
-  .sqb .rv{order:0;margin-top:0;position:sticky;top:72px}.sqb .sqs{margin-top:0;border-top:0;padding-top:0}.sqb .rv textarea{min-height:180px}}
+.sdiv{display:none}
+@media(min-width:900px){.sqb{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,calc((100% - 22px)*var(--nf,.5)));align-items:stretch;margin-top:14px}.sqb.one{grid-template-columns:minmax(0,1fr)}
+  .sdiv{display:block;align-self:stretch;min-height:120px}.sdiv::after{top:120px}
+  .sqb .rv{order:0;margin-top:0;position:sticky;top:72px;align-self:start}.sqb .sqs{margin-top:0;border-top:0;padding-top:0}
+  .sqb .rv textarea{min-height:300px;resize:vertical}.sqb.dragging{user-select:none;-webkit-user-select:none;cursor:col-resize}.sqb.dragging .sdiv::after{background:var(--pri)}}
 
 .rvh{display:flex;justify-content:space-between;align-items:center}
 .rv .sel{color:var(--ink);font-weight:600;font-size:13.5px}.rv select,.rv textarea{width:100%}.rv [data-ssaved]{min-height:1.2em;font-size:12.5px}
@@ -552,9 +555,9 @@ function norm(o){const b=blank();if(!isObj(o))return b;
     ans:normAns(o.ans),custom,time:{entries,timer},goals:normGoals(o.goals),pre:normPre(o.pre),sfg:normSfg(o.sfg),lib:normLib(o.lib),demo:!!o.demo}}
 function load(){try{const r=localStorage.getItem(KEY);return r?norm(JSON.parse(r)):blank()}catch(e){canStore=false;return blank()}}
 let S=load();
-let U={tab:'progress',lastMain:'progress',time:{view:'year',anchor:today(),date:today(),gf:'all',hf:'all',pie:'subj',per:'7',last:'polity'},mains:{gp:'all',hp:'all',tp:'all',view:'year',anchor:today(),date:today()},pyq:{paper:'gs1',year:'all',status:'all',sec:'all',search:''},pre:{year:'',subj:'all',status:'all',search:'',exOpen:true},sfg:{open:null,f:'wrong',q:null,subj:'all',asubj:'all',lastSubj:'p_polity',exOpen:true},notes:{open:null,zoom:1,panel:true,page:{},mode:'copy',hlSaved:{},split:50}};
+let U={tab:'progress',lastMain:'progress',time:{view:'year',anchor:today(),date:today(),gf:'all',hf:'all',pie:'subj',per:'7',last:'polity'},mains:{gp:'all',hp:'all',tp:'all',view:'year',anchor:today(),date:today()},pyq:{paper:'gs1',year:'all',status:'all',sec:'all',search:''},pre:{year:'',subj:'all',status:'all',search:'',exOpen:true},sfg:{open:null,f:'wrong',q:null,subj:'all',asubj:'all',lastSubj:'p_polity',exOpen:true,split:50},notes:{open:null,zoom:1,panel:true,page:{},mode:'copy',hlSaved:{},split:50}};
 try{const u=JSON.parse(localStorage.getItem(UKEY)||'null');if(u){if(u.lastMain==='pyqs')U.lastMain='pyqs';if(u.lastPre==='sfg')U.lastPre='sfg';for(const k of ['mains','pyq','time','pre','sfg','notes'])Object.assign(U[k],u[k]||{});U.time.anchor=today();U.time.date=today();U.mains.anchor=today();U.mains.date=today();}}catch(e){}
-function saveUI(){try{localStorage.setItem(UKEY,JSON.stringify({lastMain:U.lastMain,lastPre:U.lastPre,notes:{open:U.notes.open,zoom:U.notes.zoom,panel:U.notes.panel,page:U.notes.page,mode:U.notes.mode,hlSaved:U.notes.hlSaved,split:U.notes.split},sfg:{open:U.sfg.open,f:U.sfg.f,q:U.sfg.q,subj:U.sfg.subj,asubj:U.sfg.asubj,lastSubj:U.sfg.lastSubj,exOpen:U.sfg.exOpen},mains:{gp:U.mains.gp,hp:U.mains.hp,tp:U.mains.tp,view:U.mains.view},pyq:U.pyq,pre:U.pre,time:{mode:U.time.mode,last_m:U.time.last_m,last_p:U.time.last_p,view:U.time.view,gf:U.time.gf,hf:U.time.hf,pie:U.time.pie,per:U.time.per,last:U.time.last}}))}catch(e){}}
+function saveUI(){try{localStorage.setItem(UKEY,JSON.stringify({lastMain:U.lastMain,lastPre:U.lastPre,notes:{open:U.notes.open,zoom:U.notes.zoom,panel:U.notes.panel,page:U.notes.page,mode:U.notes.mode,hlSaved:U.notes.hlSaved,split:U.notes.split},sfg:{open:U.sfg.open,f:U.sfg.f,q:U.sfg.q,subj:U.sfg.subj,asubj:U.sfg.asubj,split:U.sfg.split,lastSubj:U.sfg.lastSubj,exOpen:U.sfg.exOpen},mains:{gp:U.mains.gp,hp:U.mains.hp,tp:U.mains.tp,view:U.mains.view},pyq:U.pyq,pre:U.pre,time:{mode:U.time.mode,last_m:U.time.last_m,last_p:U.time.last_p,view:U.time.view,gf:U.time.gf,hf:U.time.hf,pie:U.time.pie,per:U.time.per,last:U.time.last}}))}catch(e){}}
 let SYNC=null;
 function saveLocal(){LC=null;TCc=null;try{localStorage.setItem(KEY,JSON.stringify(S));canStore=true;return true}catch(e){canStore=false;return false}}
 function save(){
@@ -630,7 +633,7 @@ function setTab(t,push){if(t==='mains')t=U.lastMain||'progress';if(t==='pre')t=U
   const top=t==='progress'||t==='pyqs'?'mains':t==='sfg'||t==='prelims'?'prelims':t;if(top==='mains'){U.lastMain=t;saveUI()}if(top==='prelims'){U.lastPre=t;saveUI()}
   document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===top));
   $('#subnav').hidden=top!=='mains';$('#subnavP').hidden=top!=='prelims';document.querySelectorAll('.subnav [data-sub]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sub===t));
-  document.body.classList.toggle('wide',t==='notes');document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===({pyqs:'v-pyqs',time:'v-time',prelims:'v-prelims',sfg:'v-sfg',notes:'v-notes'}[t]||'v-mains')));
+  document.body.classList.toggle('wide',t==='notes'||(t==='sfg'&&!!U.sfg.open));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===({pyqs:'v-pyqs',time:'v-time',prelims:'v-prelims',sfg:'v-sfg',notes:'v-notes'}[t]||'v-mains')));
   if(push&&location.hash!=='#'+t){try{history.replaceState(null,'','#'+t)}catch(e){location.hash=t}}
   render();}
 document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab==='prelims'?'pre':b.dataset.tab,true)});
@@ -1368,7 +1371,7 @@ function sfgReview(res,fname){
 
 /* ---------- views ---------- */
 function renderSfg(){const el=$('#v-sfg');if(!el)return;
-  const t=U.sfg.open&&sfgT(U.sfg.open);if(U.sfg.open&&!t)U.sfg.open=null;
+  const t=U.sfg.open&&sfgT(U.sfg.open);if(U.sfg.open&&!t)U.sfg.open=null;if(U.tab==='sfg')document.body.classList.toggle('wide',!!t);
   if(t)return renderSfgTest(t);
   renderSfgHome()}
 
@@ -1479,7 +1482,7 @@ async function sfgDrawQ(t,i){const box=$('#v-sfg [data-sq]');if(!box)return;cons
   box.innerHTML=`<article class="pq sq ${st==='skip'?'skipq':st}">
     <div class="qm">${meta}<button class="lnk smk" data-act="smark">Marking wrong?</button></div>
     ${pq?`<div class="pst">${esc(pq.q)}</div><div class="pos">${opts}</div>`:`<div class="swarn">The question text for this test is not on this device yet${SYNC.active()?' and could not be loaded from your account':''}. Upload the same PDF again here to bring it back; your notes stay.</div><div class="pos">${opts}</div>`}
-    <div class="sqb${sol?'':' one'}">${sol?`<details class="pex sqs" ${U.sfg.exOpen!==false?'open':''}><summary>Solution</summary><div>${sol}</div></details>`:''}
+    <div class="sqb${sol?'':' one'}" style="--nf:${Math.max(15,Math.min(85,+U.sfg.split||50))/100}">${sol?`<details class="pex sqs" ${U.sfg.exOpen!==false?'open':''}><summary>Solution</summary><div>${sol}</div></details><div class="ndiv sdiv" data-sdiv role="separator" aria-orientation="vertical" aria-label="Drag to resize: solution on the left, notes on the right" tabindex="0" title="Drag to resize (double-click for half and half)"></div>`:''}
     <div class="rv"><div class="rvh"><label class="sel" for="srs">Reason${st==='right'?' (optional)':''}</label><button class="lnk" data-act="sreasons">Edit reasons</button></div>
       <select id="srs" data-act="sreason"><option value="">${st==='right'?'None':'Choose a reason'}</option>${S.sfg.reasons.map(r=>`<option value="${esc(r.id)}" ${x.r===r.id?'selected':''}>${esc(r.n)}</option>`).join('')}${x.r&&!sfgReason(x.r)?`<option value="${esc(x.r)}" selected>Removed reason</option>`:''}<option value="__new">+ Add a new reason…</option></select>
       <label class="sel" for="snt">Notes</label><textarea id="snt" data-act="snote" rows="4" placeholder="What to remember next time: the fact you missed, the trap, the source to revise">${esc(x.t||'')}</textarea>
@@ -1611,6 +1614,13 @@ function bindSfg(){const el=$('#v-sfg'),u=U.sfg;let nt=null;
     const sv=el.querySelector('[data-ssaved]');if(sv)sv.textContent='Saving…';nt.h=setTimeout(flush,700)});
   el.addEventListener('focusout',e=>{if(e.target.dataset&&e.target.dataset.act==='snote'){flush();if(sfgPending){sfgPending=false;setTimeout(()=>{if(!el.contains(document.activeElement)||document.activeElement.tagName!=='TEXTAREA')render()},0)}}});
   el.addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('pex')){u.exOpen=e.target.open;saveUI()}},true);
+  /* drag the handle between the solution and the notes (15% to 85%); double-click for half and half */
+  const sSplit=(g,pc)=>{pc=Math.max(15,Math.min(85,pc));u.split=Math.round(pc*10)/10;g.style.setProperty('--nf',u.split/100)};
+  el.addEventListener('pointerdown',e=>{const dv=e.target.closest('[data-sdiv]');if(!dv||e.button!==0)return;e.preventDefault();const g=dv.parentNode,box=g.getBoundingClientRect();dv.setPointerCapture(e.pointerId);g.classList.add('dragging');selHide();
+    const mv=ev=>sSplit(g,(box.right-ev.clientX)/box.width*100),upf=()=>{dv.removeEventListener('pointermove',mv);dv.removeEventListener('pointerup',upf);dv.removeEventListener('pointercancel',upf);g.classList.remove('dragging');saveUI()};
+    dv.addEventListener('pointermove',mv);dv.addEventListener('pointerup',upf);dv.addEventListener('pointercancel',upf)});
+  el.addEventListener('dblclick',e=>{const dv=e.target.closest('[data-sdiv]');if(dv){sSplit(dv.parentNode,50);saveUI()}});
+  el.addEventListener('keydown',e=>{const dv=e.target.closest&&e.target.closest('[data-sdiv]');if(!dv||!/^Arrow(Left|Right)$/.test(e.key))return;e.preventDefault();e.stopPropagation();sSplit(dv.parentNode,(+u.split||50)+(e.key==='ArrowLeft'?5:-5));saveUI()});
   addEventListener('keydown',e=>{if(U.tab!=='sfg'||!cur()||$('#modal .md'))return;const tg=e.target.tagName;if(/INPUT|TEXTAREA|SELECT/.test(tg)||e.metaKey||e.ctrlKey||e.altKey)return;
     if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const t=cur(),L=sfgFilterIdx(t),k=L.indexOf(u.q),n=L[k+(e.key==='ArrowRight'?1:-1)];if(n!=null){e.preventDefault();go(n)}}});
   addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()})}
