@@ -320,7 +320,7 @@ td.nw{white-space:nowrap}td.act{white-space:nowrap;text-align:right}
 .nmode{min-height:32px;padding:5px 28px 5px 10px;font-size:13.5px;width:auto}
 .hlLayer{position:absolute;inset:0;z-index:1;pointer-events:none}.hlLayer i,.hlbox{position:absolute;background:rgba(255,212,0,.42);mix-blend-mode:multiply;border-radius:2px}
 .hlbox{z-index:4;outline:1px solid rgba(202,138,4,.8);pointer-events:none}
-.m-hl .npage{cursor:crosshair}.m-hl .textLayer span{cursor:text}.m-hl .textLayer ::selection{background:rgba(255,212,0,.5)}
+.m-hl .npage{cursor:crosshair}.m-hl .textLayer span{cursor:text}.m-hl .textLayer ::selection{background:#ffe27a}
 .m-erase .hlLayer{z-index:3}.m-erase .hlLayer i{pointer-events:auto;cursor:pointer;outline:1.5px dashed #b45309}.m-erase .hlLayer i:hover{background:rgba(239,68,68,.35)}
 .nread{overflow:auto;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .npages{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:min-content}
@@ -348,7 +348,8 @@ td.nw{white-space:nowrap}td.act{white-space:nowrap;text-align:right}
 .textLayer{position:absolute;text-align:initial;inset:0;overflow:hidden;opacity:1;line-height:1;-webkit-text-size-adjust:none;text-size-adjust:none;forced-color-adjust:none;transform-origin:0 0;z-index:2}
 .textLayer :is(span,br){color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0% 0%}
 .textLayer span.markedContent{top:0;height:0}
-.textLayer ::selection{background:rgba(37,99,235,.28)}.textLayer br::selection{background:transparent}
+/* one flat selection colour, blended onto the page: letters whose boxes overlap no longer stack up darker */
+.textLayer{mix-blend-mode:multiply}.textLayer ::selection{background:#bcd4fb}.textLayer br::selection{background:transparent}
 .textLayer .endOfContent{display:block;position:absolute;inset:100% 0 0;z-index:-1;cursor:default;user-select:none;-webkit-user-select:none}
 .textLayer.selecting .endOfContent{top:0}
 /* ---- professional theme layer ---- */
